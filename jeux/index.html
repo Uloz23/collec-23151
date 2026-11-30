@@ -71,7 +71,7 @@ h1 { margin:2px 0 0; font-family:var(--f-gadz); font-weight:400; font-size:clamp
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const CFG = window.COLLEC_CFG;
   const media = p => !p ? null : /^https?:/.test(p) ? p : /^jeux\//.test(p) ? "../" + p : `${CFG.url}/storage/v1/object/public/${CFG.bucket}/${p}`;
-  const DEFS = {}; let GAMES = [], cur = null;
+  const DEFS = {}; let GAMES = [], cur = null, SB = null;
   window.Collec = { jeu: (id, def) => { DEFS[id] = def; } };
 
   // Ce que l'invité a déjà débloqué sur ce téléphone (Monome Hero garde sa progression dans « gh_prog »)
@@ -90,7 +90,7 @@ h1 { margin:2px 0 0; font-family:var(--f-gadz); font-weight:400; font-size:clamp
   }
   async function load() {
     try {
-      const SB = window.supabase.createClient(CFG.url, CFG.key);
+      SB = window.supabase.createClient(CFG.url, CFG.key);
       const { data, error } = await SB.rpc("games_public");
       if (error) throw error;
       GAMES = data || [];
@@ -101,7 +101,9 @@ h1 { margin:2px 0 0; font-family:var(--f-gadz); font-weight:400; font-size:clamp
 
   // L'« api » d'un invité : rien n'est envoyé au serveur ; le jeu garde tout sur l'appareil
   const guestApi = g => ({ guest: true, game: { id: g.id, name: g.name, status: g.status, settings: g.settings || {} }, pseudo: null, isTest: false,
-    asset: p => `${g.id}/${p}`, media: p => media(`jeux/${g.id}/${p}`), toast: () => {}, quit: () => close() });
+    asset: p => `${g.id}/${p}`, media: p => media(`jeux/${g.id}/${p}`), toast: () => {}, quit: () => close(),
+    // signal anonyme « une partie jouée » (fréquentation, dans l'admin) : ni pseudo ni score
+    ping: track => { try { SB && SB.rpc("game_ping", { p_game: g.id, p_track: String(track || "") }).then(() => {}, () => {}); } catch (e) {} } });
   function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
   async function open(g) {
     if (!g || cur) return;

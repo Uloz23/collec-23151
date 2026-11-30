@@ -103,6 +103,11 @@ td.num { font-variant-numeric: tabular-nums; }
 #tab-players input[type=checkbox]:checked::after { opacity: 1; }
 #tab-players input[type=checkbox]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #tab-players input[type=checkbox]:disabled { opacity: .3; cursor: not-allowed; }
+.heat { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+.heat td { width: 18px; height: 16px; padding: 0; border-radius: 3px; border: 0; }
+.heat th { font-size: 11px; padding: 0 0 2px; text-align: left; border: 0; }
+.heat td.num, .heat td.muted { width: auto; padding: 0 6px; background: none; }
+.hbar { display: inline-block; height: 8px; background: #e2c06a; border-radius: 4px; vertical-align: middle; }
 .gp-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 .gp-off { background: rgba(255,210,122,.2); color: #ffd27a; }
 .gp-luck { background: rgba(143,240,196,.15); color: #8ff0c4; }
@@ -294,6 +299,10 @@ td.num { font-variant-numeric: tabular-nums; }
       <div class="top"><h2>Jeux</h2><button class="btn" id="gm-refresh" type="button">Actualiser</button></div>
       <p class="muted">État : <b>désactivé</b> = invisible ; <b>à venir</b> = vignette « À venir » ; <b>test</b> = jouable seulement par les comptes test ; <b>ouvert</b> = tout le monde.
         Le code d'un jeu se range dans le dossier <code>jeux/&lt;identifiant&gt;/jeu.js</code> du dépôt.</p>
+      <h3 style="margin:6px 0 4px">Fréquentation</h3>
+      <div class="row"><select id="gm-agame" style="flex:1"></select><button class="btn" id="gm-aload" type="button">Afficher</button></div>
+      <div id="gm-activity"><p class="muted">Choisis un jeu.</p></div>
+      <h3 style="margin:18px 0 4px">Réglages des jeux</h3>
       <div id="gm-list"></div>
       <details><summary class="muted">Aide sur les réglages (JSON)</summary><pre class="muted" style="white-space:pre-wrap;font-size:13px">{
   "max_score": 100000,          score maximum accepté (au-delà : refusé)
@@ -395,6 +404,11 @@ async function loadGames() {
     <div class="row"><button class="btn primary gm-save" type="button">Enregistrer</button><button class="btn danger gm-reset" type="button">Tout remettre à zéro</button></div>
   </fieldset>`).join("");
   $("gm-sgame").innerHTML = games.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+  const keep = $("gm-agame").value;
+  $("gm-agame").innerHTML = games.filter(g => g.status !== "soon" && g.status !== "off").concat(games.filter(g => g.status === "soon" || g.status === "off"))
+    .map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+  if (keep) $("gm-agame").value = keep;
+  loadActivity();
 }
 async function saveGame(fs, idOverride) {
   const id = idOverride || fs.dataset.id;
@@ -428,6 +442,34 @@ $("gm-list").addEventListener("click", async e => {
   $("gm-scores").innerHTML = "";
 });
 $("gm-refresh").onclick = loadGames;
+/* Fréquentation : parties par jour et par heure (14 derniers jours), joueurs, dernières parties */
+async function loadActivity() {
+  const id = $("gm-agame").value, box = $("gm-activity"); if (!id) return;
+  const { data: d, error } = await SB.rpc("admin_game_activity", { p_game: id });
+  if (error) { box.innerHTML = `<p class="muted">${/admin_game_activity/.test(error.message) ? "Installe la mise à jour n° 29 pour suivre la fréquentation." : "Erreur : " + esc(error.message)}</p>`; return; }
+  const H = d.heures || [], days = [], key = (j, h) => j + "|" + h, cell = {};
+  for (let k = 13; k >= 0; k--) { const t = new Date(Date.now() - k * 864e5); days.push(t.toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" })); }
+  H.forEach(r => { cell[key(r.jour, r.heure)] = r; });
+  const tot = j => H.filter(r => r.jour === j).reduce((s, r) => s + r.membres + r.invites, 0);
+  const max = Math.max(1, ...H.map(r => r.membres + r.invites)), maxD = Math.max(1, ...days.map(tot));
+  const lbl = j => new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+  const shade = n => !n ? "rgba(241,223,174,.05)" : `rgba(226,192,106,${(.18 + .82 * n / max).toFixed(2)})`;
+  box.innerHTML = `
+    <div class="st-tiles">${[["Parties", d.total], ["dont invités", d.total_invites], ["Joueurs aujourd'hui", d.joueurs_jour], ["Joueurs 7 jours", d.joueurs_semaine], ["Joueurs en tout", d.joueurs_total]]
+      .map(([l, x]) => `<div class="st-tile"><b>${x}</b><span>${l}</span></div>`).join("")}</div>
+    <p class="muted" style="margin:10px 0 4px">Parties par heure, 14 derniers jours (plus c'est doré, plus il y a eu de parties ; survole une case pour le détail)</p>
+    <div class="scroll"><table class="heat"><thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h % 3 ? "" : h + "h"}</th>`).join("")}<th>Total</th></tr></thead><tbody>
+      ${days.map(j => `<tr><td class="muted" style="white-space:nowrap">${lbl(j)}</td>${Array.from({ length: 24 }, (_, h) => { const r = cell[key(j, h)], n = r ? r.membres + r.invites : 0;
+        return `<td title="${lbl(j)} ${h}h : ${n} partie${n > 1 ? "s" : ""}${r ? ` (${r.membres} avec compte, ${r.invites} invités)` : ""}" style="background:${shade(n)}"></td>`; }).join("")}
+        <td class="num"><span class="hbar" style="width:${Math.round(tot(j) / maxD * 60)}px"></span> ${tot(j) || ""}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><b>Dernière partie de chacun</b><ul class="st-list">${(d.derniers || []).map(x => `<li><span class="st-name">${esc(x.pseudo)}</span> <span class="muted">· ${when(x.quand)} · ${esc(x.piste || "")} · ${x.parties} partie${x.parties > 1 ? "s" : ""}</span></li>`).join("") || "<li class='muted'>Personne pour l'instant.</li>"}</ul></div>
+      <div><b>Chants les plus joués</b><ul class="st-list">${(d.pistes || []).map(x => `<li><span class="st-name">${esc(x.piste)}</span> <span class="muted">× ${x.parties}</span></li>`).join("") || "<li class='muted'>—</li>"}</ul></div>
+    </div>`;
+}
+$("gm-aload").onclick = loadActivity;
+$("gm-agame").onchange = loadActivity;
 $("gm-add").onclick = () => {
   const id = $("gm-newid").value.trim().toLowerCase();
   if (!/^[a-z0-9-]{2,30}$/.test(id)) return say($("gm-status"), "Identifiant : lettres minuscules, chiffres et tirets (2 à 30).", false);

@@ -814,6 +814,7 @@ function finish(){
     (API?`<span>Fam's</span><span id="efam">…</span>`:'')+
     (unl.length?unl.map(u=>`<span style="color:#ffd27a">Débloqué</span><span style="color:#ffd27a">${u}</span>`).join(''):(ver==='court'&&acc<70?`<span>Objectif</span><span>70 % pour débloquer la suite</span>`:''));
   {const og=$('gnote');if(og)og.remove()}
+  if(GUEST&&RAWAPI.ping)RAWAPI.ping(TK(dec,ver,diff));
   if(GUEST)$('estats').insertAdjacentHTML('afterend',`<div class="gnote" id="gnote">En invité, ta progression reste sur ce téléphone.<br><b>Avec un compte</b>, chaque version réussie à 70 % rapporte <b>1 booster</b>, et ton score entre au classement de la fam's.</div>`);
   $('end').hidden=false;
 }
