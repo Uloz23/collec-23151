@@ -288,7 +288,7 @@ const QWIN=[[142,312,20,56,3],[202,317,19,51,3],[102,312,21,56,6],[237,317,24,51
 /* rangées en perspective : les bords suivent des fuyantes vers un point de fuite au-dessus de l'image */
 const QVP=[185,-100],qSide=(x0,y)=>Math.max(5,Math.min(352,QVP[0]+(x0-QVP[0])*(y-QVP[1])/(392-QVP[1])));
 const qL=y=>qSide(60,y),qR=y=>qSide(310,y);
-const QPATH=[[30,362],[290,362],[qR(392),392],[qL(392),392],[qL(425),425],[qR(425),425],[qR(464),464],[qL(464),464],[qL(512),512],[qR(512),512],[qR(610),610],[qL(610),610]];
+const QPATH=[[30,362],[336,362],[qR(392),392],[qL(392),392],[qL(425),425],[qR(425),425],[qR(464),464],[qL(464),464],[qL(512),512],[qR(512),512],[qR(610),610],[qL(610),610]];
 const CLO=[180,111],CLOBOX=[156,38,50,100];
 let layersQ=null,frontQ=null,cloQ=null;
 imgQ.onload=()=>{
