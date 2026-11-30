@@ -66,6 +66,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
   Les comptes test et testeurs voient les jeux en test.
 - États d'un jeu (admin, onglet Jeux) : désactivé, à venir, test, ouvert à tous. **Aucune récompense tant qu'un jeu est en test.**
   Le jour de l'ouverture : « Tout remettre à zéro », puis « Ouvert à tous ».
+- **Mode invité** : page publique `jeux/` (lien « Juste jouer aux jeux, sans compte » sur l'écran de connexion). Seulement les jeux ouverts à tous ;
+  progression sur l'appareil (`gh_prog`), ni classement, ni chant de la semaine, ni récompense. À la création ou connexion d'un compte,
+  l'appli propose de récupérer les déblocages (pas les scores). Dans Monome Hero, l'api invité a `guest: true`.
 - Records, classements, progression et récompenses passent par le socle (`maj-21` et suivantes) ; voir `jeux/README.md`.
 
 ### Monome Hero (`jeux/rythme/`)
@@ -116,8 +119,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 25 | maj-25-recompenses-monome-hero | Récompenses, chant de la semaine, version Maître, hors-série |
 | 26 | maj-26-rangs-jeux | Rang dans la fam's par piste |
 | 27 | maj-27-bilan-god-packs | Bilan des god packs (admin, Stats) |
+| 28 | maj-28-jeux-invites | Liste publique des jeux pour la page invité |
 
-La prochaine mise à jour sera la **n° 28**.
+La prochaine mise à jour sera la **n° 29**.
 
 ## Tester
 

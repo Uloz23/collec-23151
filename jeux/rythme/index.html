@@ -101,6 +101,9 @@ button.week{background:#3a2a07;border-color:#ffd27a;color:#ffe9a8}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:340px}
 .tabs button{min-height:32px;padding:6px 7px;font-size:8px}
 .prog90{font-size:8px;color:#ffd27a;margin:-2px 0 6px}
+button.lock{opacity:.5}
+.gnote{border:2px dashed #4a4380;padding:10px;font-size:9px;color:#a9a3c4;line-height:1.7;max-width:290px}
+.gnote b{color:#ffd27a;font-weight:400}
 #pause{position:absolute;top:4px;right:4px;min-height:0;width:44px;height:40px;padding:0;font-size:12px;background:rgba(8,10,32,.75);border:2px solid #4a4380;border-radius:6px}
 button.go:disabled{opacity:.4;cursor:default}
 </style>
@@ -506,7 +509,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let prog={u:{},acc:{}},vib=true;
 const AUTO=new Set(); // ouvertures automatiques du mode test, jamais enregistrées
 /* ---- Liaison avec l'appli : progression et records rattachés au compte, classement commun ---- */
-const API=(()=>{try{return parent!==window&&parent.__collecGameApi||null}catch(e){return null}})();
+const RAWAPI=(()=>{try{return parent!==window&&parent.__collecGameApi||null}catch(e){return null}})();
+// Invité (page Jeux publique) : on joue comme le prototype, tout reste sur l'appareil
+const GUEST=!!(RAWAPI&&RAWAPI.guest),API=GUEST?null:RAWAPI;
 const TK=(d,v,f)=>d+'/'+v+'/'+f;
 let BEST={},TOPS={};
 const COARSE=matchMedia('(pointer: coarse)').matches;
@@ -808,6 +813,8 @@ function finish(){
     [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+
     (API?`<span>Fam's</span><span id="efam">…</span>`:'')+
     (unl.length?unl.map(u=>`<span style="color:#ffd27a">Débloqué</span><span style="color:#ffd27a">${u}</span>`).join(''):(ver==='court'&&acc<70?`<span>Objectif</span><span>70 % pour débloquer la suite</span>`:''));
+  {const og=$('gnote');if(og)og.remove()}
+  if(GUEST)$('estats').insertAdjacentHTML('afterend',`<div class="gnote" id="gnote">En invité, ta progression reste sur ce téléphone.<br><b>Avec un compte</b>, chaque version réussie à 70 % rapporte <b>1 booster</b>, et ton score entre au classement de la fam's.</div>`);
   $('end').hidden=false;
 }
 function pause(){if(state!=='play')return;state='pause';actx.suspend();$('paused').hidden=false;}
@@ -832,7 +839,7 @@ function shrinkMono(){
     leavers.push({id:i,x:q[0],y:q[1],h:q[2],vx:side*sp*Math.cos(a),vy:sp*Math.sin(a)*.7+(Math.random()-.5)*20,a:0,life:.9+Math.random()*.5});
   }
 }
-window.__mhDbg={grow:n=>{addJoins(mono,mono+n);mono+=n},shrink:()=>shrinkMono(),combo:n=>{combo=n},data:()=>data,notes:()=>notes,photo:v=>{PHOTO=v;notes.length=0}}; // essais automatiques
+window.__mhDbg={grow:n=>{addJoins(mono,mono+n);mono+=n},shrink:()=>shrinkMono(),combo:n=>{combo=n},data:()=>data,notes:()=>notes,photo:v=>{PHOTO=v;notes.length=0},finish:()=>finish()}; // essais automatiques
 function buzz(ms){if(!vib)return;let ok=false;try{ok=navigator.vibrate&&navigator.vibrate(ms)}catch(e){}if(!ok)try{parent!==window&&parent.navigator.vibrate&&parent.navigator.vibrate(ms)}catch(e){}}
 function judge(k,l,n){
   cnt[k]++;
@@ -887,9 +894,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 $('lat').addEventListener('input',e=>{lat=+e.target.value;$('latv').textContent=lat+' ms';try{localStorage.setItem('gh_lat',lat)}catch(err){}});
 $('again').onclick=()=>weeklyMode?playWeekly():play();
-if(API){$('hweek').hidden=false;$('hboards').hidden=false}
+if(API||GUEST){$('hweek').hidden=false;$('hboards').hidden=false}
 $('hweek').onclick=showWeekly;$('wplay').onclick=playWeekly;$('wback').onclick=()=>screen('home');
 $('hboards').onclick=()=>showBoards(true);$('bback').onclick=boardsBack;
+if(GUEST){$('hweek').classList.add('lock');$('hboards').classList.add('lock');$('hweek').onclick=$('hboards').onclick=()=>{screen('weekly');$('wplay').hidden=true;$('wbox').innerHTML='<p>Le chant de la semaine et les classements de la fam\'s sont réservés aux joueurs qui ont créé leur collec\'.</p><p>Crée-la depuis la page des jeux : tu garderas ta progression.</p>'}}
 
 $('hplay').onclick=()=>{step='songs';screen('menu');showMenu()};$('hscores').onclick=()=>{sSong=null;showScores()};$('hset').onclick=()=>{screen('settings');$('vib').textContent='Vibrations : '+(vib?'oui':'non');$('resetmsg').textContent=''};
 $('mback').onclick=()=>{if(step==='diff'){step='ver';showMenu()}else if(step==='ver'){step='songs';showMenu()}else screen('home')};
