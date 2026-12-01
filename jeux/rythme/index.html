@@ -175,7 +175,15 @@ button.go:disabled{opacity:.4;cursor:default}
     <h1 id="etitle">Fin du chant</h1>
     <div class="big" id="escore">0</div>
     <div class="stats" id="estats"></div>
-    <div class="row"><button class="go" id="again">Rejouer</button><button id="tomenu">Menu</button></div>
+    <div class="row"><button class="go" id="enext" hidden>Suivant</button><button class="go" id="again">Rejouer</button><button id="tomenu">Menu</button></div>
+  </div>
+
+  <div class="ov" id="rank" hidden>
+    <h1 id="rhead">Classement</h1>
+    <p id="rsub"></p>
+    <div id="rlist" class="blist"></div>
+    <p id="rme"></p>
+    <div class="row"><button class="go" id="rreplay">Rejouer</button><button id="rmenu">Menu</button></div>
   </div>
 </div></div>
 
@@ -618,7 +626,7 @@ function drawScores(){
 }
 $('slist').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sSong=b.dataset.d;drawScores()});
 function scoresBack(){if(sSong){sSong=null;drawScores()}else screen('home')}
-function screen(id){for(const k of ['home','menu','scores','settings','weekly','boards'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
+function screen(id){for(const k of ['home','menu','scores','settings','weekly','boards','rank'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
 // L'appli affiche « Quitter » sur l'écran titre, « Menu » ailleurs (retour à l'écran titre)
 function navTell(home){try{RAWAPI&&RAWAPI.nav&&RAWAPI.nav(home)}catch(e){}}
 const cache={};
@@ -766,7 +774,8 @@ window.__mhHome=()=>{stopAudio();try{actx&&actx.state==='suspended'&&actx.resume
 window.__mhBack=()=>{
   if(state==='play'){pause();return true}
   if(state==='pause')return true;
-  if(!$('end').hidden){$('tomenu').click();return true}
+  if(!$('end').hidden){if(API)showRank();else $('tomenu').click();return true}
+  if(!$('rank').hidden){$('rmenu').click();return true}
   if(!$('menu').hidden){$('mback').click();return true}
   if(!$('boards').hidden){boardsBack();return true}
   if(!$('scores').hidden){scoresBack();return true}
@@ -781,8 +790,9 @@ function finish(){
     $('etitle').textContent='Chant de la semaine';$('escore').textContent=score.toLocaleString('fr-FR');
     $('estats').innerHTML=[['Chant',CHANTS[dec]],['Difficulté',DNOM[diff]],['Précision',acc.toFixed(1)+' %'],['Combo max',maxc],['Monôme max',monoMax+' gadz'],
       [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+(API?`<span>Semaine</span><span id="efam">…</span>`:'');
-    $('end').hidden=false;
-    if(API)API.submit(WEEK.track,score,+acc.toFixed(2),det).then(r=>{const el=$('efam');if(el)el.textContent=r.test?'compte test : non enregistré':r.rank?(r.rank===1?'1er':r.rank+'e')+(r.record?' · ton record':''):'—'})
+    endButtons();$('end').hidden=false;
+    if(API)lastSub=API.submit(WEEK.track,score,+acc.toFixed(2),det);
+    if(API)lastSub.then(r=>{const el=$('efam');if(el)el.textContent=r.test?'compte test : non enregistré':r.rank?(r.rank===1?'1er':r.rank+'e')+(r.record?' · ton record':''):'—'})
       .catch(e=>{const el=$('efam');if(el)el.textContent=/semaine_finie/.test(e&&e.message)?'semaine terminée : nouveau chant !':'score non envoyé (connexion ?)'});
     return;
   }
@@ -790,7 +800,8 @@ function finish(){
   if(rec&&!API){try{localStorage.setItem(bkey(),score)}catch(e){}}
   if(API){
     const tk=TK(dec,ver,diff);if(rec)BEST[tk]={score,accuracy:+acc.toFixed(2)};
-    API.submit(tk,score,+acc.toFixed(2),det).then(r=>{
+    lastSub=API.submit(tk,score,+acc.toFixed(2),det);
+    lastSub.then(r=>{
       if(acc>=90&&!ACH.p90.includes(tk))ACH.p90.push(tk);if(cnt.r===0&&notes.length&&!ACH.fc.includes(tk))ACH.fc.push(tk);
       for(const a of r.achievements||[]){
         const txt=a==='sans-faute'?'Carte hors-série gagnée : le sans-faute complet !':'Version Maître débloquée : '+(CHANTS[a.split(':')[1]]||'');
@@ -819,8 +830,27 @@ function finish(){
   {const og=$('gnote');if(og)og.remove()}
   if(GUEST&&RAWAPI.ping)RAWAPI.ping(TK(dec,ver,diff));
   if(GUEST)$('estats').insertAdjacentHTML('afterend',`<div class="gnote" id="gnote">En invité, ta progression reste sur ce téléphone.<br><b>Avec un compte</b>, chaque version réussie à 70 % rapporte <b>1 booster</b>, et ton score entre au classement de la fam's.</div>`);
-  $('end').hidden=false;
+  endButtons();$('end').hidden=false;
 }
+/* ---- Après le récap : « Suivant » montre le classement de ce chant (version et difficulté), puis Rejouer ou Menu ---- */
+let lastSub=null;
+function endButtons(){const acc=!!API;$('enext').hidden=!acc;$('again').hidden=acc;$('tomenu').hidden=acc}
+async function showRank(){
+  $('end').hidden=true;screen('rank');
+  const wk=weeklyMode&&WEEK,tk=wk?WEEK.track:TK(dec,ver,diff);
+  $('rhead').innerHTML=TITRES[dec]||'Classement';
+  $('rsub').textContent=wk?"Chant de la semaine · "+DNOM[diff]:VLAB[ver]+' · '+DNOM[diff];
+  $('rlist').innerHTML='<p>Chargement…</p>';$('rme').textContent='';
+  let r=null;try{r=await lastSub}catch(e){}
+  let rows=[];
+  try{rows=wk?((await API.weekly())||{}).board||[]:await API.board(tk,50)}catch(e){$('rlist').innerHTML='<p>Classement indisponible (connexion ?)</p>';return}
+  rows=rows||[];const me=API.pseudo,mi=rows.findIndex(x=>x.me||x.pseudo===me);
+  $('rlist').innerHTML=rows.length?'<ol>'+rows.slice(0,10).map((x,i)=>`<li class="${i===mi?'me':''}"><span>${esc(x.pseudo)}</span><span>${fmtN(x.score)} <span class="a">${x.accuracy!=null?(+x.accuracy).toFixed(1)+' %':''}</span></span></li>`).join('')+'</ol>':'<p>Pas encore de score.</p>';
+  $('rme').textContent=r&&r.test?'Compte test : score non enregistré.':mi>=10?`Toi : ${mi+1}e · ${fmtN(rows[mi].score)}`:r&&r.record&&r.previous!=null?'Nouveau record personnel !':'';
+}
+$('enext').onclick=showRank;
+$('rreplay').onclick=()=>{if(weeklyMode){weeklyMode=false;showWeekly()}else{step='songs';screen('menu');showMenu()}};
+$('rmenu').onclick=()=>{weeklyMode=false;screen('home')};
 function pause(){if(state!=='play')return;state='pause';actx.suspend();$('paused').hidden=false;}
 function resume(){if(state!=='pause')return;actx.resume();state='play';$('paused').hidden=true;}
 function toMenu(){stopAudio();if(actx)actx.resume();$('paused').hidden=true;$('end').hidden=true;$('pause').hidden=true;
