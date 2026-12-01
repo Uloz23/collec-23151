@@ -101,13 +101,14 @@ h1 { margin:2px 0 0; font-family:var(--f-gadz); font-weight:400; font-size:clamp
 
   // L'« api » d'un invité : rien n'est envoyé au serveur ; le jeu garde tout sur l'appareil
   const guestApi = g => ({ guest: true, game: { id: g.id, name: g.name, status: g.status, settings: g.settings || {} }, pseudo: null, isTest: false,
+    nav: home => { if (!cur) return; cur.home = home; $("game-quit").textContent = home ? "Quitter" : "Menu"; },
     asset: p => `${g.id}/${p}`, media: p => media(`jeux/${g.id}/${p}`), toast: () => {}, quit: () => close(),
     // signal anonyme « une partie jouée » (fréquentation, dans l'admin) : ni pseudo ni score
     ping: track => { try { SB && SB.rpc("game_ping", { p_game: g.id, p_track: String(track || "") }).then(() => {}, () => {}); } catch (e) {} } });
   function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
   async function open(g) {
     if (!g || cur) return;
-    cur = g; $("game-title").textContent = g.name; $("game-root").innerHTML = `<div class="msg">Chargement…</div>`;
+    cur = g; cur.home = true; $("game-quit").textContent = "Quitter"; $("game-title").textContent = g.name; $("game-root").innerHTML = `<div class="msg">Chargement…</div>`;
     $("game-ov").hidden = false; document.body.style.overflow = "hidden";
     try { history.pushState({ jeu: g.id }, ""); } catch (e) {}
     try {
@@ -121,7 +122,7 @@ h1 { margin:2px 0 0; font-family:var(--f-gadz); font-weight:400; font-size:clamp
     try { DEFS[cur.id] && DEFS[cur.id].stop && DEFS[cur.id].stop(); } catch (e) {}
     cur = null; $("game-root").innerHTML = ""; $("game-ov").hidden = true; document.body.style.overflow = ""; render();
   }
-  $("game-quit").addEventListener("click", () => close());
+  $("game-quit").addEventListener("click", () => { if (cur && cur.home === false && DEFS[cur.id].home) DEFS[cur.id].home(); else close(); });
   window.addEventListener("popstate", () => {
     if (!cur) return; let handled = false;
     try { handled = !!(DEFS[cur.id].back && DEFS[cur.id].back()); } catch (e) {}

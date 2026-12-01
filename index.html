@@ -2073,13 +2073,14 @@ function gameApi(g) {
       get: () => rpc("game_progress_get", { p_token: TOKEN, p_game: g.id }),
       set: data => rpc("game_progress_set", { p_token: TOKEN, p_game: g.id, p_data: data })
     },
-    quit: () => closeGame()
+    quit: () => closeGame(),
+    nav: home => { if (!curGame) return; curGame.home = home; $("game-quit").textContent = home ? "Quitter" : "Menu"; }
   };
 }
 async function openGame(g) {
   if (curGame) return;
   markSeen(g.id); renderGamesDot();
-  curGame = { g, def: null };
+  curGame = { g, def: null, home: true }; $("game-quit").textContent = "Quitter";
   $("game-title").textContent = g.name;
   const root = $("game-root"); root.innerHTML = `<div class="game-msg">Chargement…</div>`;
   $("game-ov").hidden = false; document.body.style.overflow = "hidden";
@@ -2102,7 +2103,10 @@ function closeGame(fromBack) {
   curGame = null; $("game-root").innerHTML = ""; $("game-ov").hidden = true; document.body.style.overflow = "";
   renderGames();
 }
-$("game-quit").addEventListener("click", () => closeGame());
+$("game-quit").addEventListener("click", () => {
+  // ailleurs que sur l'écran titre du jeu : retour au menu principal du jeu ; sur l'écran titre : on quitte
+  if (curGame && curGame.home === false && curGame.def && curGame.def.home) curGame.def.home(); else closeGame();
+});
 // Touche « retour » : le jeu la traite s'il le peut (pause, menu précédent), sinon on ferme le jeu
 window.addEventListener("popstate", () => {
   if (!curGame) return;

@@ -618,7 +618,9 @@ function drawScores(){
 }
 $('slist').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sSong=b.dataset.d;drawScores()});
 function scoresBack(){if(sSong){sSong=null;drawScores()}else screen('home')}
-function screen(id){for(const k of ['home','menu','scores','settings','weekly','boards'])$(k).hidden=k!==id;state=id==='home'?'home':'menu'}
+function screen(id){for(const k of ['home','menu','scores','settings','weekly','boards'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
+// L'appli affiche « Quitter » sur l'écran titre, « Menu » ailleurs (retour à l'écran titre)
+function navTell(home){try{RAWAPI&&RAWAPI.nav&&RAWAPI.nav(home)}catch(e){}}
 const cache={};
 async function loadSong(){
   const k=dec+'_'+ver;
@@ -724,7 +726,7 @@ function start(){
   score=0;combo=0;maxc=0;cnt={p:0,b:0,o:0,r:0};parts=[];pops=[];judg=null;banner=null;
   mono=1;monoMax=1;joins.clear();leavers=[];lastG.length=0;pstreak=0;clockSpin=0;holdAcc=0;holding.fill(null);ptr.clear();wl.fill(0);fl.fill(0);monoPos.length=0;
   schedule();
-  state='play';$('menu').hidden=true;$('end').hidden=true;$('pause').hidden=false;
+  state='play';navTell(false);$('menu').hidden=true;$('end').hidden=true;$('pause').hidden=false;
 }
 // Lance le morceau 1,6 s plus tard sur l'horloge audio. Si cette horloge n'avance pas encore
 // (son pas tout à fait démarré, téléphone lent à réveiller l'audio), on recale tout dès qu'elle repart.
@@ -758,6 +760,7 @@ function checkClock(){
 }
 function stopAudio(){if(src){src.onended=null;try{src.stop()}catch(e){}src=null}}
 window.__mhStop=()=>{stopAudio();try{actx&&actx.close()}catch(e){}};
+window.__mhHome=()=>{stopAudio();try{actx&&actx.state==='suspended'&&actx.resume()}catch(e){}weeklyMode=false;$('paused').hidden=true;$('end').hidden=true;$('pause').hidden=true;screen('home')};
 // Touche « retour » du téléphone (relayée par l'appli) : pause en partie, retour d'un cran dans les menus.
 // Renvoie false sur l'écran titre : l'appli ferme alors le jeu.
 window.__mhBack=()=>{
