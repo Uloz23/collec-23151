@@ -30,7 +30,7 @@ update public.games set settings = (settings - 'reward_daily_cap') || jsonb_buil
   'fc_tracks', 30,
   'weekly', coalesce(settings->'weekly', jsonb_build_object(
     'songs', jsonb_build_array('bordels', 'chalons', 'boquette', 'cluns', 'birse'),
-    'levels', jsonb_build_array('difficile', 'tres'),
+    'levels', jsonb_build_array('tres'),
     'boosters', 5, 'god', 1)))
   where id = 'rythme';
 

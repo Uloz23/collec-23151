@@ -82,7 +82,7 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 - Le monôme garde toujours sa tête ; les gadz arrivent en marchant et repartent en se dispersant.
 - Récompenses : 1 booster par version réussie à 70 % (30 au total, sans plafond) ; **version Maître** d'une carte Chant quand ses 6 versions sont à 90 % ;
   carte hors-série pour un sans-faute sur les 30 versions (`fc_card` dans les réglages du jeu) ;
-  **chant de la semaine** : extrait d'une minute tiré chaque lundi, 80 % = 1 booster, meilleur score = 5 boosters dont un god pack (ex aequo tous gagnants, sans l'afficher).
+  **chant de la semaine** : extrait d'une minute tiré chaque lundi, toujours en très difficile, 80 % = 1 booster, meilleur score = 5 boosters dont un god pack (ex aequo tous gagnants, sans l'afficher).
 - Menus : Jouer (choix puis Valider), Chant de la semaine, Classements (chant → version → les 3 difficultés), Ma progression (précision, rang, sans-faute), Réglages.
   Touche retour du téléphone : pause en partie, remonte les menus.
 - Pistes : `chant/version/difficulté` (ex. `bordels/court/facile`), `semaine/AAAA-MM-JJ` pour le chant de la semaine.
