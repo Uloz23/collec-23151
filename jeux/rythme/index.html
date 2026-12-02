@@ -26,6 +26,7 @@ h1{font-size:clamp(14px,4.6vw,20px);line-height:1.5;margin:0;color:var(--acc)}
 p{margin:0;font-size:10px;line-height:1.8;color:var(--dim)}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .ov{gap:12px}
+.ov.see{background:rgba(8,10,32,.74)}
 .home{background:transparent;justify-content:flex-start;padding-top:92%}
 .home .spacer{display:none}
 .col{display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:60%}
@@ -599,7 +600,7 @@ function showScores(){
 }
 function drawScores(){
   const L=$('slist');
-  $('sprev').hidden=$('snext').hidden=!sSong||ORDER.filter(decU).length<2;
+  $('sprev').hidden=$('snext').hidden=!sSong||ORDER.filter(decU).length<2;peek(sSong);
   const all=ORDER.flatMap(d=>['court','entier'].flatMap(v=>DIFFS.map(f=>[d,v,f])));
   const done=all.filter(([d,v,f])=>(prog.acc[ck(d,v,f)]||0)>=70).length;
   if(!sSong){
@@ -631,7 +632,11 @@ function drawScores(){
 $('slist').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sSong=b.dataset.d;drawScores()});
 $('sprev').onclick=()=>{sSong=cyc(ORDER.filter(decU),sSong,-1);drawScores()};$('snext').onclick=()=>{sSong=cyc(ORDER.filter(decU),sSong,1);drawScores()};
 function scoresBack(){if(sSong){sSong=null;drawScores()}else screen('home')}
-function screen(id){for(const k of ['home','menu','scores','settings','weekly','boards','rank'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
+// décor du chant regardé (classements, progression), puis retour au décor choisi
+let decSave=null;
+function peek(d){if(d){if(decSave==null)decSave=dec;dec=d}else if(decSave!=null){dec=decSave;decSave=null}
+  for(const k of ['boards','scores'])$(k).classList.toggle('see',!!d)}
+function screen(id){if(id!=='boards'&&id!=='scores')peek(null);for(const k of ['home','menu','scores','settings','weekly','boards','rank'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
 // L'appli affiche « Quitter » sur l'écran titre, « Menu » ailleurs (retour à l'écran titre)
 function navTell(home){try{RAWAPI&&RAWAPI.nav&&RAWAPI.nav(home)}catch(e){}}
 const cache={};
@@ -693,7 +698,7 @@ const VLAB={court:'Version courte',entier:'Version entière'},FLAB=f=>f[0].toUpp
 function showBoards(reset){
   if(reset)bS.step='song';
   screen('boards');const nav=$('bnav'),L=$('blist');L.innerHTML='';nav.innerHTML='';
-  $('bprev').hidden=$('bnext').hidden=bS.step!=='list';
+  $('bprev').hidden=$('bnext').hidden=bS.step!=='list';peek(bS.step==='song'?null:bS.d);
   if(bS.step==='song'){$('bhead').textContent='Classements';$('bsub').textContent='Choisis un chant';
     nav.innerHTML=ORDER.map(d=>`<button data-d="${d}">${CHANTS[d]}<small>${NOMS[d]}</small></button>`).join('');}
   else if(bS.step==='ver'){$('bhead').innerHTML=TITRES[bS.d];$('bsub').textContent='Choisis une version';
