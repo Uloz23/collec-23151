@@ -78,6 +78,9 @@ button.week{background:#3a2a07;border-color:#ffd27a;color:#ffe9a8}
 #slist td.k{white-space:nowrap}
 #slist .col{margin:0 auto}
 #slist h2.vh{text-align:center;margin:14px 0 6px}
+.hnav{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:340px}
+.hnav h1{flex:1;min-width:0}
+button.arr{min-height:0;width:40px;height:40px;padding:0;flex:none;font-size:13px}
 .sum{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:10px;margin:4px auto 10px;max-width:260px}
 .sum span:nth-child(even){text-align:right;color:var(--ink)}
 .sum span:nth-child(odd){color:var(--dim)}
@@ -140,7 +143,7 @@ button.go:disabled{opacity:.4;cursor:default}
   </div>
 
   <div class="ov" id="boards" hidden>
-    <h1 id="bhead">Classements</h1>
+    <div class="hnav"><button class="arr" id="bprev" aria-label="Chant précédent" hidden>◀</button><h1 id="bhead">Classements</h1><button class="arr" id="bnext" aria-label="Chant suivant" hidden>▶</button></div>
     <p id="bsub"></p>
     <div class="col" id="bnav"></div>
     <div id="blist" class="blist"></div>
@@ -148,7 +151,7 @@ button.go:disabled{opacity:.4;cursor:default}
   </div>
 
   <div class="ov" id="scores" hidden>
-    <h1 id="shead">Ma progression</h1>
+    <div class="hnav"><button class="arr" id="sprev" aria-label="Chant précédent" hidden>◀</button><h1 id="shead">Ma progression</h1><button class="arr" id="snext" aria-label="Chant suivant" hidden>▶</button></div>
     <p id="ssub"></p>
     <div id="slist"></div>
     <button id="sback">Retour</button>
@@ -596,6 +599,7 @@ function showScores(){
 }
 function drawScores(){
   const L=$('slist');
+  $('sprev').hidden=$('snext').hidden=!sSong||ORDER.filter(decU).length<2;
   const all=ORDER.flatMap(d=>['court','entier'].flatMap(v=>DIFFS.map(f=>[d,v,f])));
   const done=all.filter(([d,v,f])=>(prog.acc[ck(d,v,f)]||0)>=70).length;
   if(!sSong){
@@ -625,6 +629,7 @@ function drawScores(){
   L.innerHTML=h+`<div class="legend">Précision : <span style="color:#8ff0c4">70 %</span> réussie · <span class="cr">90 %</span> compte pour la version Maître${API?' · rang dans la fam\'s · <span class="sf">SF</span> sans-faute':''}</div>`;
 }
 $('slist').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sSong=b.dataset.d;drawScores()});
+$('sprev').onclick=()=>{sSong=cyc(ORDER.filter(decU),sSong,-1);drawScores()};$('snext').onclick=()=>{sSong=cyc(ORDER.filter(decU),sSong,1);drawScores()};
 function scoresBack(){if(sSong){sSong=null;drawScores()}else screen('home')}
 function screen(id){for(const k of ['home','menu','scores','settings','weekly','boards','rank'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
 // L'appli affiche « Quitter » sur l'écran titre, « Menu » ailleurs (retour à l'écran titre)
@@ -688,13 +693,15 @@ const VLAB={court:'Version courte',entier:'Version entière'},FLAB=f=>f[0].toUpp
 function showBoards(reset){
   if(reset)bS.step='song';
   screen('boards');const nav=$('bnav'),L=$('blist');L.innerHTML='';nav.innerHTML='';
+  $('bprev').hidden=$('bnext').hidden=bS.step!=='list';
   if(bS.step==='song'){$('bhead').textContent='Classements';$('bsub').textContent='Choisis un chant';
     nav.innerHTML=ORDER.map(d=>`<button data-d="${d}">${CHANTS[d]}<small>${NOMS[d]}</small></button>`).join('');}
   else if(bS.step==='ver'){$('bhead').innerHTML=TITRES[bS.d];$('bsub').textContent='Choisis une version';
     nav.innerHTML=['court','entier'].map(v=>`<button data-v="${v}">${VLAB[v]}</button>`).join('');}
   else if(bS.step==='diff'){$('bhead').innerHTML=TITRES[bS.d];$('bsub').textContent=VLAB[bS.v];
     nav.innerHTML=DIFFS.map(f=>`<button data-f="${f}">${FLAB(f)}</button>`).join('');}
-  else{$('bhead').innerHTML=TITRES[bS.d];$('bsub').textContent=VLAB[bS.v];
+  else{$('bhead').innerHTML=TITRES[bS.d];$('bsub').textContent='';
+    nav.innerHTML='<div class="tabs">'+['court','entier'].map(v=>`<button data-sv="${v}" class="${v===bS.v?'on':''}">${VLAB[v]}</button>`).join('')+'</div>';
     L.innerHTML='<p>Chargement…</p>';
     Promise.all(DIFFS.map(f=>API.board(TK(bS.d,bS.v,f),10).catch(()=>null))).then(res=>{if(bS.step!=='list')return;
       L.innerHTML=DIFFS.map((f,i)=>{const rows=res[i];
@@ -702,9 +709,12 @@ function showBoards(reset){
       L.scrollTop=0;});}
 }
 $('bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.d){bS.d=b.dataset.d;bS.step='ver'}else if(b.dataset.v){bS.v=b.dataset.v;bS.step='list'}
+  if(b.dataset.d){bS.d=b.dataset.d;bS.step='ver'}else if(b.dataset.v){bS.v=b.dataset.v;bS.step='list'}else if(b.dataset.sv){bS.v=b.dataset.sv}
   showBoards()});
-function boardsBack(){const up={list:'ver',ver:'song'}[bS.step];if(up){bS.step=up;showBoards()}else screen('home')}
+// flèches : chant précédent / suivant, sans revenir en arrière
+const cyc=(list,cur,dir)=>list[(list.indexOf(cur)+dir+list.length)%list.length];
+$('bprev').onclick=()=>{bS.d=cyc(ORDER,bS.d,-1);showBoards()};$('bnext').onclick=()=>{bS.d=cyc(ORDER,bS.d,1);showBoards()};
+function boardsBack(){const up={list:'song',ver:'song'}[bS.step];if(up){bS.step=up;showBoards()}else screen('home')}
 let loading=false;
 async function play(){
   weeklyMode=false;if(diff==='tres')diff='difficile';
