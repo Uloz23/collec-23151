@@ -69,7 +69,7 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 - **Mode invité** : page publique `jeux/` (lien « Juste jouer aux jeux, sans compte » sur l'écran de connexion). Seulement les jeux ouverts à tous ;
   progression sur l'appareil (`gh_prog`), ni classement, ni chant de la semaine, ni récompense. À la création ou connexion d'un compte,
   l'appli propose de récupérer les déblocages (pas les scores). Dans Monome Hero, l'api invité a `guest: true`.
-- Records, classements, progression et récompenses passent par le socle (`maj-21` et suivantes) ; voir `jeux/README.md`.
+- Classements, progression et récompenses passent par le socle (`maj-21` et suivantes) ; voir `jeux/README.md`.
 
 ### Monome Hero (`jeux/rythme/`)
 

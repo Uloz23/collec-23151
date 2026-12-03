@@ -358,11 +358,6 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .game-badge.new { background: var(--fams); color: #fff; border-color: transparent; }
 .game-badge.test { background: #3b6; color: #08150b; border-color: transparent; }
 .tab-dot { position: absolute; top: 6px; left: calc(50% + 14px); width: 10px; height: 10px; border-radius: 50%; background: var(--fams); }
-.records-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.records-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 14px; border-radius: 10px; background: rgba(241,223,174,.04); border: 1px solid rgba(212,178,106,.12); }
-.records-list .rt { font-family: var(--f-label); font-size: 14px; color: var(--muted); letter-spacing: .03em; }
-.records-list .rp { font-family: var(--f-gadz); font-size: 18px; color: var(--gold-soft); }
-.records-list .rs { grid-row: span 2; align-self: center; font-family: var(--f-label); font-weight: 700; font-size: 17px; color: var(--gold); font-variant-numeric: tabular-nums; }
 /* Un jeu ouvert : plein écran par-dessus l'appli */
 .game-ov { position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column; background: #0b0707; }
 .game-ov[hidden] { display: none; }
@@ -589,10 +584,6 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
       <h2 class="page-title" id="board-title">Classement de la fam's</h2>
       <p class="board-hint">Touche un pseudo pour voir son album et lui proposer un échange</p>
       <ol class="board-list" id="board"></ol>
-    </section>
-    <section class="board" id="records" hidden>
-      <h2 class="page-title">Records des jeux</h2>
-      <ul class="records-list" id="records-list"></ul>
     </section>
     <section class="props" aria-labelledby="seek-title">
       <h2 class="page-title" id="seek-title">Chercher une version</h2>
@@ -1048,7 +1039,7 @@ function showPage(name) {
   ["boosters", "collec", "fams", "jeux"].forEach(n => { const t = $("tab-" + n); if (n === tab) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
   try { if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name); } catch (e) {}
   window.scrollTo(0, 0);
-  if (name === "fams") { renderBoard(); refreshTrades(); loadMyProps(); renderRecords(); }
+  if (name === "fams") { renderBoard(); refreshTrades(); loadMyProps(); }
   if (name === "jeux") renderGames();
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showPage(t.dataset.page)));
@@ -2118,14 +2109,6 @@ window.addEventListener("popstate", () => {
 window.Collec = { jeu: (id, def) => { GAME_DEFS[id] = def; } };
 // Noms lisibles des pistes : réglage "labels" du jeu dans l'admin (ex. { "bordels": "Monôme de Bordel's", "court": "courte" })
 const trackLabel = (t, game) => { const L = ((GAMES || []).find(g => g.id === game) || {}).settings?.labels || {}; return String(t).split("/").map(x => L[x] || x.replace(/-/g, " ")).join(" · "); };
-async function renderRecords() {
-  try {
-    await loadGames();
-    const rows = await rpc("game_records", {});
-    $("records").hidden = !rows.length;
-    $("records-list").innerHTML = rows.map(r => `<li><span class="rt">${esc(r.game_name)} · ${esc(trackLabel(r.track, r.game))}</span><span class="rs">${r.score}</span><span class="rp">${esc(r.pseudo)}</span></li>`).join("");
-  } catch (e) { $("records").hidden = true; }
-}
 
 /* ================= Reprise de la progression d'invité (page Jeux publique) ================= */
 // Monome Hero joué sans compte garde sa progression dans « gh_prog » : on propose de la passer sur le compte (pas les scores)
