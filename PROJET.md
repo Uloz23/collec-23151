@@ -83,7 +83,7 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 - Récompenses : 1 booster par version réussie à 70 % (30 au total, sans plafond) ; **version Maître** d'une carte Chant quand ses 6 versions sont à 90 % ;
   carte hors-série pour un sans-faute sur les 30 versions (`fc_card` dans les réglages du jeu) ;
   **chant de la semaine** : extrait d'une minute tiré chaque lundi, toujours en très difficile, 80 % = 1 booster, meilleur score = 5 boosters dont un god pack (ex aequo tous gagnants, sans l'afficher).
-- **Défis** (`maj-30`) : un joueur en défie un autre sur chant / version / difficulté (très difficile possible en version entière si l'entière difficile est réussie à 70 %).
+- **Défis** (`maj-30`) : un joueur en défie un autre sur chant / version / difficulté (très difficile possible en version entière si la courte difficile est réussie à 70 %) ; un seul défi à la fois entre deux joueurs.
   48 h pour accepter (sinon rien), puis 48 h pour jouer **un seul essai** chacun (commencé = compté, quitter = 0) ; celui qui n'a pas joué perd.
   Le gagnant reçoit des boosters créés : 1 (courte) ou 3 (entière), égalité 1 chacun, au plus 10 par jour (réglages `defi_court`, `defi_entier`, `defi_daily_cap`).
   Scores adverses cachés jusqu'à la fin ; notifications ; pas de boosters tant que le jeu est en test ; le très difficile en défi ne compte pas pour les classements.

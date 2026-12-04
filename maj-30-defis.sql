@@ -5,6 +5,7 @@
 --  Le gagnant reçoit des boosters neufs (1 en version courte, 3 en version entière, réglable),
 --  au plus 10 boosters de défis par jour et par joueur (réglable). Égalité : 1 booster chacun.
 --  Celui qui n'a pas joué à temps perd. Défi refusé ou pas accepté à temps : rien.
+--  Un seul défi à la fois entre deux mêmes joueurs (même lancés au même moment l'un contre l'autre).
 --  À coller dans Supabase > SQL Editor > New query, puis « Run ». Relançable sans danger.
 --  (Nécessite les mises à jour n° 21 et 23 ; la n° 14 pour les notifications.)
 -- =====================================================================
@@ -54,7 +55,7 @@ $$;
 revoke all on function public._defi_label(text, text) from public, anon, authenticated;
 
 -- Le joueur a-t-il débloqué cette version ? (d'après sa progression dans le jeu)
--- « très difficile » : version entière seulement, quand la version entière en difficile est réussie à 70 %
+-- « très difficile » : version entière seulement, quand la version courte en difficile est réussie à 70 %
 create or replace function public._defi_ok(p_player uuid, p_game text, p_track text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
 declare d text := split_part(p_track, '/', 1); v text := split_part(p_track, '/', 2); f text := split_part(p_track, '/', 3); pg jsonb;
@@ -62,7 +63,7 @@ begin
   select data into pg from public.game_progress where player_id = p_player and game = p_game;
   if pg is null then return false; end if;
   if f = 'tres' then
-    return v = 'entier' and coalesce((pg->'acc'->>(d || '|entier|difficile'))::numeric, 0) >= 70;
+    return v = 'entier' and coalesce((pg->'acc'->>(d || '|court|difficile'))::numeric, 0) >= 70;
   end if;
   return (d || '|' || v || '|' || f) = 'bordels|court|facile' or coalesce((pg->'u'->>(d || '|' || v || '|' || f))::boolean, false);
 end $$;
@@ -139,7 +140,10 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := public._player(p_token); g record;
 begin
   select * into g from public.games where id = p_game;
-  return coalesce((select jsonb_agg(p.pseudo order by lower(p.pseudo)) from public.players p
+  perform public._defi_settle();
+  return coalesce((select jsonb_agg(jsonb_build_object('pseudo', p.pseudo, 'busy', exists (select 1 from public.game_defis x
+           where x.game = p_game and x.status in ('attente', 'encours')
+             and ((x.from_id = me and x.to_id = p.id) or (x.from_id = p.id and x.to_id = me)))) order by lower(p.pseudo)) from public.players p
      where p.id <> me and not p.is_test and (g.status = 'on' or p.game_tester)
        and public._defi_ok(p.id, p_game, p_track)), '[]'::jsonb);
 end $$;
@@ -159,11 +163,14 @@ begin
   if g.status <> 'on' and not r.game_tester then raise exception 'Ce joueur ne voit pas encore le jeu.'; end if;
   if not public._defi_ok(r.id, p_game, p_track) then raise exception 'Ce joueur n''a pas débloqué cette version.'; end if;
   perform public._defi_settle();
+  -- verrou sur la paire de joueurs : deux défis lancés au même instant l'un contre l'autre ne passent pas tous les deux
+  perform pg_advisory_xact_lock(hashtext('defi:' || p_game || ':' || least(me::text, r.id::text) || ':' || greatest(me::text, r.id::text)));
   if (select count(*) from public.game_defis where from_id = me and status in ('attente', 'encours')) >= 10 then
     raise exception 'Tu as déjà 10 défis en cours : attends qu''ils se terminent.'; end if;
-  if exists (select 1 from public.game_defis where game = p_game and track = p_track and status in ('attente', 'encours')
-              and ((from_id = me and to_id = r.id) or (from_id = r.id and to_id = me))) then
-    raise exception 'Un défi sur cette version est déjà en cours entre vous deux.'; end if;
+  if exists (select 1 from public.game_defis where game = p_game and status in ('attente', 'encours') and from_id = r.id and to_id = me) then
+    raise exception '% t''a déjà lancé un défi : réponds-lui d''abord.', r.pseudo; end if;
+  if exists (select 1 from public.game_defis where game = p_game and status in ('attente', 'encours') and from_id = me and to_id = r.id) then
+    raise exception 'Un défi est déjà en cours contre %.', r.pseudo; end if;
   nb := case when split_part(p_track, '/', 2) = 'court' then coalesce((g.settings->>'defi_court')::int, 1)
              else coalesce((g.settings->>'defi_entier')::int, 3) end;
   insert into public.game_defis (game, from_id, to_id, track, boosters) values (p_game, me, r.id, p_track, nb) returning id into nid;

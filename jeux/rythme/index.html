@@ -730,7 +730,7 @@ const DSET=(API&&API.game&&API.game.settings)||{},DBOO=v=>v==='court'?(+DSET.def
 const bTxt=n=>n+' booster'+(n>1?'s':'');
 const dTrack=t=>{const[d,v,f]=t.split('/');return `${CHANTS[d]||d} · ${v==='court'?'courte':'entière'} · ${DNOM[f]||f}`};
 const dErr=e=>{const m=String(e&&e.message||'');return /function|schema cache|does not exist/i.test(m)?'Les défis ne sont pas encore installés.':m&&!/fetch|network/i.test(m)?m:'Problème de connexion, réessaie.'};
-const tresOK=d=>(prog.acc[ck(d,'entier','difficile')]||0)>=70;
+const tresOK=d=>(prog.acc[ck(d,'court','difficile')]||0)>=70; // très difficile : courte difficile réussie à 70 %
 const dDiffs=(d,v)=>DIFFS.filter(f=>isU(d,v,f)).concat(v==='entier'&&tresOK(d)?['tres']:[]);
 const dTodo=x=>(x.status==='attente'&&!x.mine)||(x.status==='encours'&&!x.played);
 function defiBadge(){const n=(DEF||[]).filter(dTodo).length,b=$('hdbadge');b.hidden=!n;b.textContent=n}
@@ -778,7 +778,8 @@ function drawDefis(){
   else if(st==='rival'){$('dsub').textContent=dTrack(TK(dS.d,dS.v,dS.f)).split(' · ').slice(1).join(' · ')+' · choisis ton adversaire';
     B.innerHTML='<p class="pick">Chargement…</p>';const want=TK(dS.d,dS.v,dS.f);
     API.defis.rivals(want).then(L=>{if(dS.step!=='rival'||TK(dS.d,dS.v,dS.f)!==want)return;
-      B.innerHTML=L&&L.length?'<div class="col">'+L.map(p=>`<button data-r="${esc(p)}">${esc(p)}</button>`).join('')+'</div>':'<p class="pick">Personne d\'autre n\'a encore débloqué cette version.</p>'})
+      L=(L||[]).map(p=>typeof p==='string'?{pseudo:p}:p);
+      B.innerHTML=L.length?'<div class="col">'+L.map(p=>p.busy?`<button class="lock" disabled>${esc(p.pseudo)}<small>défi déjà en cours</small></button>`:`<button data-r="${esc(p.pseudo)}">${esc(p.pseudo)}</button>`).join('')+'</div>':'<p class="pick">Personne d\'autre n\'a encore débloqué cette version.</p>'})
       .catch(e=>{B.innerHTML=`<p class="pick">${esc(dErr(e))}</p>`})}
   else if(st==='ok'){$('dsub').textContent='';$('dnew').textContent='Lancer le défi';
     B.innerHTML=`<div class="dsum">Défier<b>${esc(dS.rival)}</b>${dTrack(TK(dS.d,dS.v,dS.f))}<br>${bTxt(DBOO(dS.v))} en jeu pour le gagnant</div>
