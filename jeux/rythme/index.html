@@ -771,7 +771,7 @@ function drawDefis(){
       return card(x,x.issue==='gagne'?'win':x.issue==='perdu'?'lose':'',`<span class="res">${res}</span><span class="m">${dTrack(x.track)}</span>
         <div class="sc2"><span>Toi</span><span>${sc(x.score,x.accuracy,x.played)}</span><span>${esc(x.rival)}</span><span>${sc(x.rival_score,x.rival_accuracy,x.rival_played)}</span></div>`,
         `<button data-rev="${x.id}">Revanche</button>`)}).join('');
-    B.innerHTML=(h||'<div class="dhook">Personne ne t\'a encore défié…<b>Montre à la fam\'s qui mène le monôme !</b></div>')+
+    B.innerHTML=(h||'<div class="dhook">Personne ne t\'a encore défié…<b>Montre qui mène le monôme !</b></div>')+
       `<div class="drules"><b>Comment ça marche</b><ol><li>Choisis un chant et un adversaire</li><li>Il a 2 jours pour relever le défi</li><li>Chacun joue <em>une seule fois</em> : pas de deuxième chance</li><li>Le meilleur score rafle la mise</li></ol>
       <div class="dprize">🎁 À gagner : ${bTxt(DBOO('court'))} en version courte, ${bTxt(DBOO('entier'))} en entière</div></div>`;
     return;
