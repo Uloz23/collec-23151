@@ -144,7 +144,7 @@ button.defi{background:#3a0f12;border-color:#ff7a5c;color:#ffd9cc;position:relat
     <div class="col">
       <button class="go" id="hplay">Jouer</button>
       <button class="week" id="hweek" hidden>🏆 Chant de la semaine</button>
-      <button class="defi" id="hdefi" hidden>⚔ Défis<span class="badge" id="hdbadge" hidden></span></button>
+      <button class="defi" id="hdefi" hidden>⚔ Gadz VS Gadz<span class="badge" id="hdbadge" hidden></span></button>
       <button id="hboards" hidden>Classements</button>
       <button id="hscores">Ma progression</button>
       <button id="hset">Réglages</button>
@@ -167,7 +167,7 @@ button.defi{background:#3a0f12;border-color:#ff7a5c;color:#ffd9cc;position:relat
   </div>
 
   <div class="ov" id="defis" hidden>
-    <h1 id="dhead">Défis</h1>
+    <h1 id="dhead">Gadz VS Gadz</h1>
     <p id="dsub"></p>
     <div id="dbox" class="dbox"></div>
     <p id="dmsg" class="dmsg"></p>
@@ -745,7 +745,7 @@ function drawDefis(){
   peek(st==='list'||st==='song'?null:dS.d);
   $('dnew').hidden=!(st==='list'||st==='ok');$('dnew').disabled=false;
   if(st==='list'){
-    $('dhead').textContent='Défis';$('dsub').textContent='';$('dnew').textContent='Lancer un défi';
+    $('dhead').textContent='Gadz VS Gadz';$('dsub').textContent='';$('dnew').textContent='Lancer un défi';
     if(DEF==null){B.innerHTML='<p class="pick">Chargement…</p>';return}
     const now=Date.now(),left=t=>fmtLeft(new Date(t)-now);
     const card=(x,cls,body,bt)=>`<div class="dc ${cls}">${body}${bt?`<div class="bt">${bt}</div>`:''}</div>`;
