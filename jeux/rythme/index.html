@@ -129,6 +129,13 @@ button.defi{background:#3a0f12;border-color:#ff7a5c;color:#ffd9cc;position:relat
 .dbox .col button small{display:block;margin-top:5px;font-size:8px;color:var(--dim)}
 .dbox .pick{text-align:center;color:var(--dim)}
 .dmsg{color:#ff9a7a;font-size:9px;min-height:0}
+.dhook{text-align:center;color:var(--dim);font-size:9px;line-height:1.9;padding:6px 0}
+.dhook b{display:block;color:#ffd9cc;font-size:11px;font-weight:400;margin-top:4px}
+.drules{border:2px dashed #4a4380;padding:10px 12px;color:var(--dim);font-size:9px;line-height:1.8;margin-top:6px}
+.drules b{display:block;color:var(--acc);font-weight:400;text-align:center;margin-bottom:4px}
+.drules ol{margin:0;padding-left:18px}
+.drules em{font-style:normal;color:var(--ink)}
+.dprize{text-align:center;color:#ffd27a;margin-top:6px}
 .dmsg:empty{display:none}
 .dsum{border:2px solid #ffd27a;background:rgba(255,210,122,.1);padding:12px 10px;text-align:center;color:#ffe9a8;font-size:10px;line-height:1.9}
 .dsum b{display:block;font-size:12px;color:#fff3c4;font-weight:400;margin:2px 0}
@@ -764,8 +771,9 @@ function drawDefis(){
       return card(x,x.issue==='gagne'?'win':x.issue==='perdu'?'lose':'',`<span class="res">${res}</span><span class="m">${dTrack(x.track)}</span>
         <div class="sc2"><span>Toi</span><span>${sc(x.score,x.accuracy,x.played)}</span><span>${esc(x.rival)}</span><span>${sc(x.rival_score,x.rival_accuracy,x.rival_played)}</span></div>`,
         `<button data-rev="${x.id}">Revanche</button>`)}).join('');
-    B.innerHTML=(h||'<p class="pick">Aucun défi pour l\'instant : lance le premier !</p>')+
-      `<p class="pick">Un seul essai chacun · 48 h pour accepter, puis 48 h pour jouer · le gagnant reçoit ${bTxt(DBOO('court'))} (version courte) ou ${bTxt(DBOO('entier'))} (version entière)</p>`;
+    B.innerHTML=(h||'<div class="dhook">Personne ne t\'a encore défié…<b>Montre à la fam\'s qui mène le monôme !</b></div>')+
+      `<div class="drules"><b>Comment ça marche</b><ol><li>Choisis un chant et un adversaire</li><li>Il a 2 jours pour relever le défi</li><li>Chacun joue <em>une seule fois</em> : pas de deuxième chance</li><li>Le meilleur score rafle la mise</li></ol>
+      <div class="dprize">🎁 À gagner : ${bTxt(DBOO('court'))} en version courte, ${bTxt(DBOO('entier'))} en entière</div></div>`;
     return;
   }
   $('dhead').innerHTML=st==='song'?'Lancer un défi':TITRES[dS.d];
@@ -783,7 +791,7 @@ function drawDefis(){
       .catch(e=>{B.innerHTML=`<p class="pick">${esc(dErr(e))}</p>`})}
   else if(st==='ok'){$('dsub').textContent='';$('dnew').textContent='Lancer le défi';
     B.innerHTML=`<div class="dsum">Défier<b>${esc(dS.rival)}</b>${dTrack(TK(dS.d,dS.v,dS.f))}<br>${bTxt(DBOO(dS.v))} en jeu pour le gagnant</div>
-      <p class="pick">${esc(dS.rival)} a 48 h pour accepter. Ensuite, chacun joue une seule fois, dans les 48 h.</p>`}
+      <p class="pick">${esc(dS.rival)} a 2 jours pour relever le défi. Ensuite, vous avez 2 jours pour jouer chacun votre unique essai.</p>`}
 }
 $('dbox').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const ds=b.dataset;
