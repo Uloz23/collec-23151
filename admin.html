@@ -103,8 +103,8 @@ td.num { font-variant-numeric: tabular-nums; }
 #tab-players input[type=checkbox]:checked::after { opacity: 1; }
 #tab-players input[type=checkbox]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #tab-players input[type=checkbox]:disabled { opacity: .3; cursor: not-allowed; }
-.heat { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
-.heat td { width: 18px; height: 16px; padding: 0; border-radius: 3px; border: 0; }
+.heat { width: auto; border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+.heat td { width: 12px; min-width: 12px; height: 16px; padding: 0; border-radius: 3px; border: 0; }
 .heat th { font-size: 11px; padding: 0 0 2px; text-align: left; border: 0; }
 .heat td.num, .heat td.muted { width: auto; padding: 0 6px; background: none; }
 .hbar { display: inline-block; height: 8px; background: #e2c06a; border-radius: 4px; vertical-align: middle; }
@@ -458,7 +458,7 @@ async function loadActivity() {
     <div class="st-tiles">${[["Parties", d.total], ["dont invités", d.total_invites], ["Joueurs aujourd'hui", d.joueurs_jour], ["Joueurs 7 jours", d.joueurs_semaine], ["Joueurs en tout", d.joueurs_total]]
       .map(([l, x]) => `<div class="st-tile"><b>${x}</b><span>${l}</span></div>`).join("")}</div>
     <p class="muted" style="margin:10px 0 4px">Parties par heure, 14 derniers jours (plus c'est doré, plus il y a eu de parties ; survole une case pour le détail)</p>
-    <div class="scroll"><table class="heat"><thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h % 3 ? "" : h + "h"}</th>`).join("")}<th>Total</th></tr></thead><tbody>
+    <div class="scroll"><table class="heat"><thead><tr><th></th>${Array.from({ length: 8 }, (_, i) => `<th colspan="3">${i * 3}h</th>`).join("")}<th>Total</th></tr></thead><tbody>
       ${days.map(j => `<tr><td class="muted" style="white-space:nowrap">${lbl(j)}</td>${Array.from({ length: 24 }, (_, h) => { const r = cell[key(j, h)], n = r ? r.membres + r.invites : 0;
         return `<td title="${lbl(j)} ${h}h : ${n} partie${n > 1 ? "s" : ""}${r ? ` (${r.membres} avec compte, ${r.invites} invités)` : ""}" style="background:${shade(n)}"></td>`; }).join("")}
         <td class="num"><span class="hbar" style="width:${Math.round(tot(j) / maxD * 60)}px"></span> ${tot(j) || ""}</td></tr>`).join("")}
