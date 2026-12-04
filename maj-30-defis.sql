@@ -134,7 +134,7 @@ end $$;
 revoke all on function public._defi_settle() from public, anon, authenticated;
 
 -- ---------- Côté joueur ----------
--- Adversaires possibles pour une version : joueurs du jeu qui l'ont débloquée
+-- Adversaires possibles : tous les joueurs (sauf comptes test). Seul celui qui lance le défi doit avoir débloqué la version.
 create or replace function public.game_defi_rivals(p_token uuid, p_game text, p_track text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := public._player(p_token); g record;
@@ -144,8 +144,7 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('pseudo', p.pseudo, 'busy', exists (select 1 from public.game_defis x
            where x.game = p_game and x.status in ('attente', 'encours')
              and ((x.from_id = me and x.to_id = p.id) or (x.from_id = p.id and x.to_id = me)))) order by lower(p.pseudo)) from public.players p
-     where p.id <> me and not p.is_test and (g.status = 'on' or p.game_tester)
-       and public._defi_ok(p.id, p_game, p_track)), '[]'::jsonb);
+     where p.id <> me and not p.is_test and (g.status = 'on' or p.game_tester)), '[]'::jsonb);
 end $$;
 
 create or replace function public.game_defi_create(p_token uuid, p_game text, p_track text, p_rival text) returns bigint
@@ -161,7 +160,6 @@ begin
   select * into r from public.players where lower(pseudo) = lower(btrim(p_rival)) and not is_test;
   if r.id is null or r.id = me then raise exception 'Adversaire introuvable.'; end if;
   if g.status <> 'on' and not r.game_tester then raise exception 'Ce joueur ne voit pas encore le jeu.'; end if;
-  if not public._defi_ok(r.id, p_game, p_track) then raise exception 'Ce joueur n''a pas débloqué cette version.'; end if;
   perform public._defi_settle();
   -- verrou sur la paire de joueurs : deux défis lancés au même instant l'un contre l'autre ne passent pas tous les deux
   perform pg_advisory_xact_lock(hashtext('defi:' || p_game || ':' || least(me::text, r.id::text) || ':' || greatest(me::text, r.id::text)));
