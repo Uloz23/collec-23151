@@ -83,7 +83,11 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 - Récompenses : 1 booster par version réussie à 70 % (30 au total, sans plafond) ; **version Maître** d'une carte Chant quand ses 6 versions sont à 90 % ;
   carte hors-série pour un sans-faute sur les 30 versions (`fc_card` dans les réglages du jeu) ;
   **chant de la semaine** : extrait d'une minute tiré chaque lundi, toujours en très difficile, 80 % = 1 booster, meilleur score = 5 boosters dont un god pack (ex aequo tous gagnants, sans l'afficher).
-- Menus : Jouer (choix puis Valider), Chant de la semaine, Classements (chant → version → les 3 difficultés), Ma progression (précision, rang, sans-faute), Réglages.
+- **Défis** (`maj-30`) : un joueur en défie un autre sur chant / version / difficulté (très difficile possible en version entière si l'entière difficile est réussie à 70 %).
+  48 h pour accepter (sinon rien), puis 48 h pour jouer **un seul essai** chacun (commencé = compté, quitter = 0) ; celui qui n'a pas joué perd.
+  Le gagnant reçoit des boosters créés : 1 (courte) ou 3 (entière), égalité 1 chacun, au plus 10 par jour (réglages `defi_court`, `defi_entier`, `defi_daily_cap`).
+  Scores adverses cachés jusqu'à la fin ; notifications ; pas de boosters tant que le jeu est en test ; le très difficile en défi ne compte pas pour les classements.
+- Menus : Jouer (choix puis Valider), Défis, Chant de la semaine, Classements (chant → version → les 3 difficultés), Ma progression (précision, rang, sans-faute), Réglages.
   Touche retour du téléphone : pause en partie, remonte les menus.
 - Pistes : `chant/version/difficulté` (ex. `bordels/court/facile`), `semaine/AAAA-MM-JJ` pour le chant de la semaine.
 - Pièges connus : certains téléphones renvoient une latence audio absurde (ignorée) ; Opera GX bloquait sur `navigator.vibrate` (vibrations seulement sur écran tactile).
@@ -121,8 +125,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 27 | maj-27-bilan-god-packs | Bilan des god packs (admin, Stats) |
 | 28 | maj-28-jeux-invites | Liste publique des jeux pour la page invité |
 | 29 | maj-29-frequentation-jeux | Fréquentation des jeux (parties par jour et par heure, invités anonymes) |
+| 30 | maj-30-defis | Défis entre joueurs (Monome Hero) |
 
-La prochaine mise à jour sera la **n° 30**.
+La prochaine mise à jour sera la **n° 31**.
 
 ## Tester
 

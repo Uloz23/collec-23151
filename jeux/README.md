@@ -31,6 +31,7 @@ Voir `jeux/demo/jeu.js` pour un exemple complet.
 | `api.submit(piste, score, précision?, détails?)` | enregistre une partie ; renvoie `{ record, best, previous, rank, boosters, reasons, test }` |
 | `api.bests()` | mes records : `{ piste: { score, accuracy, plays, at } }` |
 | `api.board(piste, nombre?)` | classement d'une piste |
+| `api.defis` | défis entre joueurs : `list()`, `rivals(piste)`, `create(piste, pseudo)`, `answer(id, oui)`, `start(id)`, `submit(id, score, précision)` |
 | `api.progress.get()`, `api.progress.set(données)` | progression libre du joueur (débloquages…), 20 ko max |
 | `api.toast(texte)`, `api.quit()` | message bref, fermer le jeu |
 

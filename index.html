@@ -2059,6 +2059,20 @@ function gameApi(g) {
     weekly: () => rpc("game_weekly", { p_token: TOKEN, p_game: g.id }),      // défi de la semaine (s'il est prévu pour ce jeu)
     achievements: () => rpc("game_achievements", { p_token: TOKEN, p_game: g.id }),
     ranks: () => rpc("game_my_ranks", { p_token: TOKEN, p_game: g.id }),     // mon rang sur chaque piste
+    // défis entre joueurs (mise à jour n° 30)
+    defis: {
+      list: () => rpc("game_defis", { p_token: TOKEN, p_game: g.id }),
+      rivals: track => rpc("game_defi_rivals", { p_token: TOKEN, p_game: g.id, p_track: String(track) }),
+      create: (track, rival) => rpc("game_defi_create", { p_token: TOKEN, p_game: g.id, p_track: String(track), p_rival: String(rival) }),
+      answer: (id, ok) => rpc("game_defi_answer", { p_token: TOKEN, p_id: id, p_accept: !!ok }),
+      start: id => rpc("game_defi_start", { p_token: TOKEN, p_id: id }),
+      async submit(id, score, accuracy) {
+        const r = await rpc("game_defi_submit", { p_token: TOKEN, p_id: id, p_score: Math.round(score), p_accuracy: accuracy });
+        if (r.state) { applyState(r.state); renderAll(); }
+        if (r.gain > 0) toast(`🎁 +${r.gain} booster${r.gain > 1 ? "s" : ""} : défi gagné !`);
+        return r;
+      }
+    },
     board: (track, limit = 20) => rpc("game_board", { p_game: g.id, p_track: String(track), p_limit: limit }),
     progress: {
       get: () => rpc("game_progress_get", { p_token: TOKEN, p_game: g.id }),

@@ -110,6 +110,28 @@ button.lock{opacity:.5}
 .gnote b{color:#ffd27a;font-weight:400}
 #pause{position:absolute;top:4px;right:4px;min-height:0;width:44px;height:40px;padding:0;font-size:12px;background:rgba(8,10,32,.75);border:2px solid #4a4380;border-radius:6px}
 button.go:disabled{opacity:.4;cursor:default}
+button.defi{background:#3a0f12;border-color:#ff7a5c;color:#ffd9cc;position:relative}
+.badge{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#e8603a;color:#fff;font-size:10px;line-height:22px;box-shadow:0 0 0 2px #120d0c}
+.dbox{width:100%;max-width:330px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:60%;font-size:9px;line-height:1.7;text-align:left}
+.dbox h2{font-size:10px;color:var(--acc);margin:8px 0 0;font-weight:400;text-align:center}
+.dc{border:2px solid #4a4380;background:rgba(29,26,64,.85);padding:9px 10px;display:flex;flex-direction:column;gap:4px}
+.dc .t{color:var(--ink);font-size:10px}
+.dc .m{color:var(--dim);font-size:8px}
+.dc .bt{display:flex;gap:6px;margin-top:4px}
+.dc .bt button{min-height:36px;padding:8px 10px;font-size:9px;flex:1}
+.dc .bt button.go{font-size:10px;padding:8px 10px}
+.dc.hot{border-color:#ff7a5c;box-shadow:0 0 12px rgba(255,122,92,.35)}
+.dc.win{border-color:#7dff9a}.dc.lose{border-color:#5c3040}
+.dc .res{font-size:10px}.dc.win .res{color:#7dff9a}.dc.lose .res{color:#ff9a7a}
+.dc .sc2{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:9px}
+.dc .sc2 span:nth-child(even){text-align:right;color:var(--ink)}
+.dbox .col{margin:0 auto;width:100%;max-width:280px}
+.dbox .col button small{display:block;margin-top:5px;font-size:8px;color:var(--dim)}
+.dbox .pick{text-align:center;color:var(--dim)}
+.dmsg{color:#ff9a7a;font-size:9px;min-height:0}
+.dmsg:empty{display:none}
+.dsum{border:2px solid #ffd27a;background:rgba(255,210,122,.1);padding:12px 10px;text-align:center;color:#ffe9a8;font-size:10px;line-height:1.9}
+.dsum b{display:block;font-size:12px;color:#fff3c4;font-weight:400;margin:2px 0}
 </style>
 </head>
 <body>
@@ -122,6 +144,7 @@ button.go:disabled{opacity:.4;cursor:default}
     <div class="col">
       <button class="go" id="hplay">Jouer</button>
       <button class="week" id="hweek" hidden>🏆 Chant de la semaine</button>
+      <button class="defi" id="hdefi" hidden>⚔ Défis<span class="badge" id="hdbadge" hidden></span></button>
       <button id="hboards" hidden>Classements</button>
       <button id="hscores">Ma progression</button>
       <button id="hset">Réglages</button>
@@ -141,6 +164,14 @@ button.go:disabled{opacity:.4;cursor:default}
     <h1>Chant de la semaine</h1>
     <div id="wbox" class="wbox"></div>
     <div class="row"><button class="go" id="wplay">Jouer</button><button id="wback">Retour</button></div>
+  </div>
+
+  <div class="ov" id="defis" hidden>
+    <h1 id="dhead">Défis</h1>
+    <p id="dsub"></p>
+    <div id="dbox" class="dbox"></div>
+    <p id="dmsg" class="dmsg"></p>
+    <div class="row"><button class="go" id="dnew">Lancer un défi</button><button id="dback">Retour</button></div>
   </div>
 
   <div class="ov" id="boards" hidden>
@@ -172,6 +203,7 @@ button.go:disabled{opacity:.4;cursor:default}
 
   <div class="ov" id="paused" hidden>
     <h1>Pause</h1>
+    <p id="pnote" hidden>Défi : si tu quittes, ton essai compte pour 0.</p>
     <div class="row"><button class="go" id="resume">Reprendre</button><button id="quit">Quitter</button></div>
   </div>
 
@@ -635,8 +667,8 @@ function scoresBack(){if(sSong){sSong=null;drawScores()}else screen('home')}
 // décor du chant regardé (classements, progression), puis retour au décor choisi
 let decSave=null;
 function peek(d){if(d){if(decSave==null)decSave=dec;dec=d}else if(decSave!=null){dec=decSave;decSave=null}
-  for(const k of ['boards','scores'])$(k).classList.toggle('see',!!d)}
-function screen(id){if(id!=='boards'&&id!=='scores')peek(null);for(const k of ['home','menu','scores','settings','weekly','boards','rank'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
+  for(const k of ['boards','scores','defis'])$(k).classList.toggle('see',!!d)}
+function screen(id){if(id!=='boards'&&id!=='scores'&&id!=='defis')peek(null);if(id==='home')refreshDefis();for(const k of ['home','menu','scores','settings','weekly','boards','rank','defis'])$(k).hidden=k!==id;state=id==='home'?'home':'menu';navTell(id==='home')}
 // L'appli affiche « Quitter » sur l'écran titre, « Menu » ailleurs (retour à l'écran titre)
 function navTell(home){try{RAWAPI&&RAWAPI.nav&&RAWAPI.nav(home)}catch(e){}}
 const cache={};
@@ -684,13 +716,110 @@ async function showWeekly(){
 }
 async function playWeekly(){
   if(!WEEK||loading)return;
-  weeklyMode=true;dec=WEEK.song;ver='entier';diff=WEEK.level;loading=true;
+  weeklyMode=true;defiMode=null;dec=WEEK.song;ver='entier';diff=WEEK.level;loading=true;
   try{
     if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
     actx.resume();$('wplay').textContent='Chargement…';
     await loadSong();screen('none');start();
   }catch(e){$('wbox').insertAdjacentHTML('beforeend','<p>Erreur de chargement, réessaie</p>')}
   $('wplay').textContent='Jouer';loading=false;
+}
+/* ---- Défis entre gadz : un chant, une version, une difficulté ; un seul essai chacun ; le gagnant reçoit des boosters ---- */
+let DEF=null,defiMode=null,dS={step:'list'},dArm=null,dLast=0;
+const DSET=(API&&API.game&&API.game.settings)||{},DBOO=v=>v==='court'?(+DSET.defi_court||1):(+DSET.defi_entier||3);
+const bTxt=n=>n+' booster'+(n>1?'s':'');
+const dTrack=t=>{const[d,v,f]=t.split('/');return `${CHANTS[d]||d} · ${v==='court'?'courte':'entière'} · ${DNOM[f]||f}`};
+const dErr=e=>{const m=String(e&&e.message||'');return /function|schema cache|does not exist/i.test(m)?'Les défis ne sont pas encore installés.':m&&!/fetch|network/i.test(m)?m:'Problème de connexion, réessaie.'};
+const tresOK=d=>(prog.acc[ck(d,'entier','difficile')]||0)>=70;
+const dDiffs=(d,v)=>DIFFS.filter(f=>isU(d,v,f)).concat(v==='entier'&&tresOK(d)?['tres']:[]);
+const dTodo=x=>(x.status==='attente'&&!x.mine)||(x.status==='encours'&&!x.played);
+function defiBadge(){const n=(DEF||[]).filter(dTodo).length,b=$('hdbadge');b.hidden=!n;b.textContent=n}
+async function refreshDefis(force){
+  if(!API||API.isTest||!API.defis)return;
+  if(!force&&Date.now()-dLast<20000)return;dLast=Date.now();
+  try{DEF=await API.defis.list()||[];$('hdefi').hidden=false;defiBadge();if(!$('defis').hidden&&dS.step==='list')drawDefis()}catch(e){}
+}
+function showDefis(){defiMode=null;dS={step:'list'};dArm=null;$('dmsg').textContent='';screen('defis');drawDefis();refreshDefis(true)}
+function drawDefis(){
+  const B=$('dbox'),st=dS.step;$('dmsg').textContent='';
+  peek(st==='list'||st==='song'?null:dS.d);
+  $('dnew').hidden=!(st==='list'||st==='ok');$('dnew').disabled=false;
+  if(st==='list'){
+    $('dhead').textContent='Défis';$('dsub').textContent='';$('dnew').textContent='Lancer un défi';
+    if(DEF==null){B.innerHTML='<p class="pick">Chargement…</p>';return}
+    const now=Date.now(),left=t=>fmtLeft(new Date(t)-now);
+    const card=(x,cls,body,bt)=>`<div class="dc ${cls}">${body}${bt?`<div class="bt">${bt}</div>`:''}</div>`;
+    const rep=DEF.filter(x=>x.status==='attente'&&!x.mine),todo=DEF.filter(x=>x.status==='encours'&&!x.played),
+          wait=DEF.filter(x=>(x.status==='attente'&&x.mine)||(x.status==='encours'&&x.played)),done=DEF.filter(x=>x.status!=='attente'&&x.status!=='encours');
+    let h='';
+    if(rep.length)h+='<h2>À toi de répondre</h2>'+rep.map(x=>card(x,'hot',`<span class="t">${esc(x.rival)} te défie !</span><span class="m">${dTrack(x.track)}</span><span class="m">${bTxt(x.boosters)} en jeu · réponds dans ${left(new Date(x.created_at).getTime()+172800000)}</span>`,
+      `<button class="go" data-acc="${x.id}">Accepter</button><button data-ref="${x.id}">Refuser</button>`)).join('');
+    if(todo.length)h+='<h2>À toi de jouer</h2>'+todo.map(x=>card(x,'hot',`<span class="t">Contre ${esc(x.rival)}</span><span class="m">${dTrack(x.track)}</span><span class="m">${bTxt(x.boosters)} en jeu · reste ${left(x.deadline)}${x.rival_played?` · ${esc(x.rival)} a joué`:''}</span>`,
+      `<button class="go" data-play="${x.id}">${dArm===x.id?'Un seul essai : on y va ?':'Jouer mon essai'}</button>`)).join('');
+    if(wait.length)h+='<h2>En attente</h2>'+wait.map(x=>card(x,'',`<span class="t">Contre ${esc(x.rival)}</span><span class="m">${dTrack(x.track)}</span><span class="m">${x.status==='attente'?`${esc(x.rival)} n'a pas encore répondu`:`ton score : ${fmtN(x.score)} · ${esc(x.rival)} n'a pas encore joué · reste ${left(x.deadline)}`}</span>`)).join('');
+    if(done.length)h+='<h2>Terminés</h2>'+done.map(x=>{
+      if(x.status!=='fini')return card(x,'',`<span class="t">${x.mine?'Contre ':'De '}${esc(x.rival)}</span><span class="m">${dTrack(x.track)}</span><span class="m">${x.status==='refuse'?(x.mine?`${esc(x.rival)} a refusé`:'tu as refusé'):'pas accepté à temps'}</span>`);
+      const res={gagne:'Gagné'+(x.gain?` · +${bTxt(x.gain)}`:''),perdu:'Perdu',egal:'Égalité'+(x.gain?` · +${bTxt(x.gain)}`:''),aucun:'Personne n\'a joué'}[x.issue]||'';
+      const sc=(v,a,p)=>p?fmtN(v)+(a!=null?` <small>${(+a).toFixed(1)} %</small>`:''):'pas joué';
+      return card(x,x.issue==='gagne'?'win':x.issue==='perdu'?'lose':'',`<span class="res">${res}</span><span class="m">${dTrack(x.track)}</span>
+        <div class="sc2"><span>Toi</span><span>${sc(x.score,x.accuracy,x.played)}</span><span>${esc(x.rival)}</span><span>${sc(x.rival_score,x.rival_accuracy,x.rival_played)}</span></div>`,
+        `<button data-rev="${x.id}">Revanche</button>`)}).join('');
+    B.innerHTML=(h||'<p class="pick">Aucun défi pour l\'instant : lance le premier !</p>')+
+      `<p class="pick">Un seul essai chacun · 48 h pour accepter, puis 48 h pour jouer · le gagnant reçoit ${bTxt(DBOO('court'))} (version courte) ou ${bTxt(DBOO('entier'))} (version entière)</p>`;
+    return;
+  }
+  $('dhead').innerHTML=st==='song'?'Lancer un défi':TITRES[dS.d];
+  if(st==='song'){$('dsub').textContent='Choisis un chant';
+    B.innerHTML='<div class="col">'+ORDER.filter(decU).map(d=>`<button data-d="${d}">${CHANTS[d]}<small>${NOMS[d]}</small></button>`).join('')+'</div>'}
+  else if(st==='ver'){$('dsub').textContent='Choisis une version';
+    B.innerHTML='<div class="col">'+['court','entier'].filter(v=>dDiffs(dS.d,v).length).map(v=>`<button data-v="${v}">${VLAB[v]}<small>${bTxt(DBOO(v))} en jeu</small></button>`).join('')+'</div>'}
+  else if(st==='diff'){$('dsub').textContent=VLAB[dS.v]+' · choisis la difficulté';
+    B.innerHTML='<div class="col">'+dDiffs(dS.d,dS.v).map(f=>`<button data-f="${f}">${FLAB(DNOM[f])}</button>`).join('')+'</div>'}
+  else if(st==='rival'){$('dsub').textContent=dTrack(TK(dS.d,dS.v,dS.f)).split(' · ').slice(1).join(' · ')+' · choisis ton adversaire';
+    B.innerHTML='<p class="pick">Chargement…</p>';const want=TK(dS.d,dS.v,dS.f);
+    API.defis.rivals(want).then(L=>{if(dS.step!=='rival'||TK(dS.d,dS.v,dS.f)!==want)return;
+      B.innerHTML=L&&L.length?'<div class="col">'+L.map(p=>`<button data-r="${esc(p)}">${esc(p)}</button>`).join('')+'</div>':'<p class="pick">Personne d\'autre n\'a encore débloqué cette version.</p>'})
+      .catch(e=>{B.innerHTML=`<p class="pick">${esc(dErr(e))}</p>`})}
+  else if(st==='ok'){$('dsub').textContent='';$('dnew').textContent='Lancer le défi';
+    B.innerHTML=`<div class="dsum">Défier<b>${esc(dS.rival)}</b>${dTrack(TK(dS.d,dS.v,dS.f))}<br>${bTxt(DBOO(dS.v))} en jeu pour le gagnant</div>
+      <p class="pick">${esc(dS.rival)} a 48 h pour accepter. Ensuite, chacun joue une seule fois, dans les 48 h.</p>`}
+}
+$('dbox').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const ds=b.dataset;
+  if(ds.d){dS={step:'ver',d:ds.d};drawDefis()}
+  else if(ds.v){dS.v=ds.v;dS.step='diff';drawDefis()}
+  else if(ds.f){dS.f=ds.f;dS.step='rival';drawDefis()}
+  else if(ds.r){dS.rival=ds.r;dS.step='ok';drawDefis()}
+  else if(ds.acc||ds.ref){b.disabled=true;
+    try{await API.defis.answer(+(ds.acc||ds.ref),!!ds.acc);API.toast(ds.acc?'⚔ Défi accepté : à toi de jouer !':'Défi refusé')}catch(err){$('dmsg').textContent=dErr(err)}
+    await refreshDefis(true);drawDefis()}
+  else if(ds.play){const id=+ds.play;if(dArm!==id){dArm=id;drawDefis();return}playDefi((DEF||[]).find(x=>x.id===id))}
+  else if(ds.rev){const x=(DEF||[]).find(y=>y.id===+ds.rev);if(!x)return;const[d,v,f]=x.track.split('/');dS={step:'ok',d,v,f,rival:x.rival};drawDefis()}
+});
+$('dnew').onclick=async()=>{
+  if(dS.step==='list'){dS={step:'song'};drawDefis();return}
+  if(dS.step!=='ok')return;
+  $('dnew').disabled=true;
+  try{await API.defis.create(TK(dS.d,dS.v,dS.f),dS.rival);API.toast('⚔ Défi lancé contre '+dS.rival);dS={step:'list'};await refreshDefis(true);drawDefis()}
+  catch(err){$('dnew').disabled=false;$('dmsg').textContent=dErr(err)}
+};
+function defisBack(){const up={song:'list',ver:'song',diff:'ver',rival:'diff',ok:'rival'}[dS.step];
+  if(!up){screen('home');return}
+  if(dS.step==='ok'&&!dS.f){dS={step:'list'}}else dS.step=up;drawDefis()}
+$('dback').onclick=defisBack;
+$('hdefi').onclick=showDefis;
+async function playDefi(x){
+  if(!x||loading)return;
+  const[d,v,f]=x.track.split('/');loading=true;$('dmsg').textContent='Chargement…';
+  try{
+    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+    actx.resume();
+    decSave=null;dec=d;ver=v;diff=f;weeklyMode=false;
+    await loadSong();
+    await API.defis.start(x.id);   // l'essai compte à partir d'ici
+    defiMode=x;dArm=null;screen('none');start();
+  }catch(err){$('dmsg').textContent=dErr(err);refreshDefis(true)}
+  loading=false;
 }
 /* ---- Classements de la fam's : chant, puis version, puis difficulté, puis le classement ---- */
 let bS={step:'song',d:'bordels',v:'court',f:'facile'};
@@ -722,7 +851,7 @@ $('bprev').onclick=()=>{bS.d=cyc(ORDER,bS.d,-1);showBoards()};$('bnext').onclick
 function boardsBack(){const up={list:'song',ver:'song'}[bS.step];if(up){bS.step=up;showBoards()}else screen('home')}
 let loading=false;
 async function play(){
-  weeklyMode=false;if(diff==='tres')diff='difficile';
+  weeklyMode=false;defiMode=null;if(diff==='tres')diff='difficile';
   if(!isU(dec,ver,diff))return;
   if(loading)return;loading=true;
   try{
@@ -783,13 +912,14 @@ function checkClock(){
 }
 function stopAudio(){if(src){src.onended=null;try{src.stop()}catch(e){}src=null}}
 window.__mhStop=()=>{stopAudio();try{actx&&actx.close()}catch(e){}};
-window.__mhHome=()=>{stopAudio();try{actx&&actx.state==='suspended'&&actx.resume()}catch(e){}weeklyMode=false;$('paused').hidden=true;$('end').hidden=true;$('pause').hidden=true;screen('home')};
+window.__mhHome=()=>{stopAudio();try{actx&&actx.state==='suspended'&&actx.resume()}catch(e){}weeklyMode=false;defiMode=null;$('paused').hidden=true;$('end').hidden=true;$('pause').hidden=true;screen('home')};
 // Touche « retour » du téléphone (relayée par l'appli) : pause en partie, retour d'un cran dans les menus.
 // Renvoie false sur l'écran titre : l'appli ferme alors le jeu.
 window.__mhBack=()=>{
   if(state==='play'){pause();return true}
   if(state==='pause')return true;
-  if(!$('end').hidden){if(API)showRank();else $('tomenu').click();return true}
+  if(!$('end').hidden){if(API)$('enext').click();else $('tomenu').click();return true}
+  if(!$('defis').hidden){defisBack();return true}
   if(!$('rank').hidden){$('rmenu').click();return true}
   if(!$('menu').hidden){$('mback').click();return true}
   if(!$('boards').hidden){boardsBack();return true}
@@ -811,9 +941,10 @@ function finish(){
       .catch(e=>{const el=$('efam');if(el)el.textContent=/semaine_finie/.test(e&&e.message)?'semaine terminée : nouveau chant !':'score non envoyé (connexion ?)'});
     return;
   }
-  const rec=score>best();
+  const dm=defiMode,skip=!!(dm&&diff==='tres'); // très difficile en défi : hors classements et récompenses habituels
+  const rec=!skip&&score>best();
   if(rec&&!API){try{localStorage.setItem(bkey(),score)}catch(e){}}
-  if(API){
+  if(API&&!skip){
     const tk=TK(dec,ver,diff);if(rec)BEST[tk]={score,accuracy:+acc.toFixed(2)};
     lastSub=API.submit(tk,score,+acc.toFixed(2),det);
     lastSub.then(r=>{
@@ -840,12 +971,21 @@ function finish(){
   $('escore').textContent=score.toLocaleString('fr-FR');
   $('estats').innerHTML=[['Version',ver==='court'?'courte':'entière'],['Difficulté',diff],['Précision',acc.toFixed(1)+' %'],['Combo max',maxc],['Monôme max',monoMax+' gadz'],
     [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+
-    (API?`<span>Fam's</span><span id="efam">…</span>`:'')+
+    (API&&!skip?`<span>Fam's</span><span id="efam">…</span>`:'')+(dm?`<span style="color:#ffd27a">Défi</span><span id="edefi" style="color:#ffd27a">…</span>`:'')+
     (unl.length?unl.map(u=>`<span style="color:#ffd27a">Débloqué</span><span style="color:#ffd27a">${u}</span>`).join(''):(ver==='court'&&acc<70?`<span>Objectif</span><span>70 % pour débloquer la suite</span>`:''));
   {const og=$('gnote');if(og)og.remove()}
   if(GUEST&&RAWAPI.ping)RAWAPI.ping(TK(dec,ver,diff));
   if(GUEST)$('estats').insertAdjacentHTML('afterend',`<div class="gnote" id="gnote">En invité, ta progression reste sur ce téléphone.<br><b>Avec un compte</b>, chaque version réussie à 70 % rapporte <b>1 booster</b>, et ton score entre au classement de la fam's.</div>`);
   endButtons();$('end').hidden=false;
+  if(dm){
+    $('etitle').textContent='Défi contre '+dm.rival;
+    API.defis.submit(dm.id,score,+acc.toFixed(2)).then(r=>{const el=$('edefi');if(!el)return;
+      if(r.status!=='fini'){el.textContent='résultat quand '+dm.rival+' aura joué';return}
+      const win=r.result==='egal'?null:(r.result==='from')===dm.mine;
+      el.textContent=win==null?'égalité'+(r.gain?' · +'+bTxt(r.gain):''):win?'gagné !'+(r.gain?' · +'+bTxt(r.gain):''):'perdu';
+      if(win)$('etitle').textContent='Défi gagné !';
+    }).catch(e=>{const el=$('edefi');if(el)el.textContent=dErr(e)});
+  }
 }
 /* ---- Après le récap : « Suivant » montre le classement de ce chant (version et difficulté), puis Rejouer ou Menu ---- */
 let lastSub=null;
@@ -863,13 +1003,14 @@ async function showRank(){
   $('rlist').innerHTML=rows.length?'<ol>'+rows.slice(0,10).map((x,i)=>`<li class="${i===mi?'me':''}"><span>${esc(x.pseudo)}</span><span>${fmtN(x.score)} <span class="a">${x.accuracy!=null?(+x.accuracy).toFixed(1)+' %':''}</span></span></li>`).join('')+'</ol>':'<p>Pas encore de score.</p>';
   $('rme').textContent=r&&r.test?'Compte test : score non enregistré.':mi>=10?`Toi : ${mi+1}e · ${fmtN(rows[mi].score)}`:r&&r.record&&r.previous!=null?'Nouveau record personnel !':'';
 }
-$('enext').onclick=showRank;
+$('enext').onclick=()=>{if(defiMode){$('end').hidden=true;showDefis()}else showRank()};
 $('rreplay').onclick=()=>{if(weeklyMode){weeklyMode=false;showWeekly()}else{step='songs';screen('menu');showMenu()}};
 $('rmenu').onclick=()=>{weeklyMode=false;screen('home')};
-function pause(){if(state!=='play')return;state='pause';actx.suspend();$('paused').hidden=false;}
+function pause(){if(state!=='play')return;state='pause';actx.suspend();$('pnote').hidden=!defiMode;$('paused').hidden=false;}
 function resume(){if(state!=='pause')return;actx.resume();state='play';$('paused').hidden=true;}
 function toMenu(){stopAudio();if(actx)actx.resume();$('paused').hidden=true;$('end').hidden=true;$('pause').hidden=true;
   if(weeklyMode){weeklyMode=false;showWeekly();return}
+  if(defiMode){showDefis();return}
   step='diff';screen('menu');showMenu();}
 
 function spark(x,y,n,v,cols){
@@ -944,9 +1085,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 $('lat').addEventListener('input',e=>{lat=+e.target.value;$('latv').textContent=lat+' ms';try{localStorage.setItem('gh_lat',lat)}catch(err){}});
 $('again').onclick=()=>weeklyMode?playWeekly():play();
 if(API||GUEST){$('hweek').hidden=false;$('hboards').hidden=false}
+if(GUEST)$('hdefi').hidden=false;
+refreshDefis(true);
 $('hweek').onclick=showWeekly;$('wplay').onclick=playWeekly;$('wback').onclick=()=>screen('home');
 $('hboards').onclick=()=>showBoards(true);$('bback').onclick=boardsBack;
-if(GUEST){$('hweek').classList.add('lock');$('hboards').classList.add('lock');$('hweek').onclick=$('hboards').onclick=()=>{screen('weekly');$('wplay').hidden=true;$('wbox').innerHTML='<p>Le chant de la semaine et les classements de la fam\'s sont réservés aux joueurs qui ont créé leur collec\'.</p><p>Crée-la depuis la page des jeux : tu garderas ta progression.</p>'}}
+if(GUEST){$('hweek').classList.add('lock');$('hboards').classList.add('lock');$('hdefi').classList.add('lock');$('hweek').onclick=$('hboards').onclick=$('hdefi').onclick=()=>{screen('weekly');$('wplay').hidden=true;$('wbox').innerHTML='<p>Le chant de la semaine, les défis et les classements de la fam\'s sont réservés aux joueurs qui ont créé leur collec\'.</p><p>Crée-la depuis la page des jeux : tu garderas ta progression.</p>'}}
 
 $('hplay').onclick=()=>{step='songs';screen('menu');showMenu()};$('hscores').onclick=()=>{sSong=null;showScores()};$('hset').onclick=()=>{screen('settings');$('vib').textContent='Vibrations : '+(vib?'oui':'non');$('resetmsg').textContent=''};
 $('mback').onclick=()=>{if(step==='diff'){step='ver';showMenu()}else if(step==='ver'){step='songs';showMenu()}else screen('home')};
