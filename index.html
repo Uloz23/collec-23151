@@ -714,6 +714,8 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
       <label><input type="checkbox" data-k="rappel"> <span>🕖 Rappel vers 19 h si des boosters m'attendent</span></label>
       <label><input type="checkbox" data-k="cadeau"> <span>🎁 On m'offre un booster</span></label>
       <label><input type="checkbox" data-k="echange"> <span>⇄ Échanges (proposés, acceptés, refusés)</span></label>
+      <label><input type="checkbox" data-k="defi"> <span>⚔ Défis 1 VS 1 (reçus, acceptés, résultats)</span></label>
+      <label><input type="checkbox" data-k="annonce"> <span>📣 Annonces et nouveautés</span></label>
     </div>
     <p class="nt-note">Réglages valables pour ce téléphone uniquement.</p>
   </div>
@@ -1892,7 +1894,7 @@ $("fg-go").addEventListener("click", async () => {
 });
 
 /* ================= Notifications sur le téléphone ================= */
-const PREFS0 = { full: true, rappel: true, cadeau: true, echange: true };
+const PREFS0 = { full: true, rappel: true, cadeau: true, echange: true, defi: true, annonce: true };
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!CFG.vapidPublic;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const keyBytes = b64 => { const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, c => c.charCodeAt(0)); };

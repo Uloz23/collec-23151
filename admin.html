@@ -133,6 +133,10 @@ td.num { font-variant-numeric: tabular-nums; }
 .check { display: flex; gap: 8px; align-items: center; text-transform: none; letter-spacing: 0; font-family: var(--f-body); font-size: 16px; color: var(--text); }
 .check input { width: auto; }
 .login-box { max-width: 380px; margin: 8vh auto 0; }
+.annonce { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; }
+.annonce[open] { display: grid; }
+.annonce summary { cursor: pointer; }
+.annonce textarea { width: 100%; font: inherit; }
 </style>
 </head>
 <body>
@@ -182,6 +186,20 @@ td.num { font-variant-numeric: tabular-nums; }
         <button class="btn danger" id="p-reset" type="button">Remettre à zéro les joueurs cochés</button>
       </div>
       <p class="status" id="g-status" role="status"></p>
+      <details class="annonce" id="an-box">
+        <summary><h2 style="display:inline">📣 Envoyer une notification</h2></summary>
+        <p class="muted" id="an-aud">Sur les téléphones des joueurs qui ont activé les notifications (et pas coupé les annonces).</p>
+        <label for="an-title">Titre<input id="an-title" maxlength="80" placeholder="⚔ Nouveau : le 1 VS 1 !"></label>
+        <label for="an-body">Message<textarea id="an-body" maxlength="300" rows="3" placeholder="Défie un gadz sur un chant de Monome Hero : le gagnant rafle les boosters."></textarea></label>
+        <label for="an-url">En touchant la notification, ouvrir<select id="an-url">
+          <option value="./">L'appli (Boosters)</option><option value="./#jeux">L'onglet Jeux</option><option value="./#fams">La fam's</option><option value="./#collec">Ma collec'</option>
+        </select></label>
+        <div class="row">
+          <button class="btn primary" id="an-all" type="button">Envoyer à tous</button>
+          <button class="btn" id="an-sel" type="button">Envoyer aux joueurs cochés</button>
+        </div>
+        <p class="status" id="an-status" role="status"></p>
+      </details>
       <div class="scroll">
         <table>
           <thead><tr><th><input type="checkbox" id="p-all" aria-label="Tout cocher"></th><th>Pseudo</th><th>Cartes</th><th>Boosters</th><th>Vu</th><th title="Peut offrir des boosters depuis l'appli">Peut offrir</th><th title="Compte test : tout débloqué, rien n'est enregistré">Test</th><th title="Joueur normal qui peut aussi jouer aux jeux en test">Testeur jeux</th><th></th></tr></thead>
@@ -1065,6 +1083,31 @@ $("s-save").onclick = async () => {
   if (error) return say($("s-status"), "Erreur : " + error.message, false);
   settings = data; say($("s-status"), "Réglages enregistrés. Ils s'appliquent dès le prochain booster.");
 };
+
+// ---------- Annonces (mise à jour n° 31) ----------
+{
+  let armed = null, aud = null;
+  async function audience() {
+    try { const { data, error } = await SB.rpc("admin_push_audience"); if (error) throw error; aud = data;
+      $("an-aud").textContent = `${data.players} joueur${data.players > 1 ? "s" : ""} (${data.phones} téléphone${data.phones > 1 ? "s" : ""}) recevront l'annonce. Elle part dans la minute.`;
+    } catch (e) { $("an-aud").textContent = /function|schema/i.test(e.message || "") ? "Lance d'abord la mise à jour n° 31 dans Supabase." : "Impossible de compter les téléphones (" + (e.message || e) + ")."; }
+  }
+  $("an-box").addEventListener("toggle", () => { if ($("an-box").open) audience(); });
+  async function send(all) {
+    const title = $("an-title").value.trim(), body = $("an-body").value.trim(), st = $("an-status");
+    if (!title || !body) { st.textContent = "Il faut un titre et un message."; return; }
+    const ids = all ? null : [...document.querySelectorAll("#p-body input.p-sel:checked")].map(i => i.closest("tr").dataset.id);
+    if (!all && !ids.length) { st.textContent = "Coche d'abord des joueurs dans le tableau."; return; }
+    const key = all ? "all" : ids.join();
+    if (armed !== key) { armed = key; st.textContent = all ? `Touche encore « Envoyer à tous » pour confirmer${aud ? ` (${aud.players} joueurs)` : ""}.` : `Touche encore pour confirmer l'envoi à ${ids.length} joueur${ids.length > 1 ? "s" : ""}.`; return; }
+    armed = null; st.textContent = "Envoi…";
+    try { const { data, error } = await SB.rpc("admin_push_announce", { p_title: title, p_body: body, p_url: $("an-url").value, p_ids: ids }); if (error) throw error;
+      st.textContent = data ? `📣 Annonce envoyée à ${data} joueur${data > 1 ? "s" : ""} : elle arrive dans la minute.` : "Aucun des joueurs choisis n'a activé les notifications.";
+    } catch (e) { st.textContent = "Erreur : " + (e.message || e); }
+  }
+  $("an-all").onclick = () => send(true); $("an-sel").onclick = () => send(false);
+  ["an-title", "an-body"].forEach(id => $(id).addEventListener("input", () => { armed = null; }));
+}
 
 start();
 })();
