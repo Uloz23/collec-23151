@@ -200,9 +200,10 @@ td.num { font-variant-numeric: tabular-nums; }
         </div>
         <p class="status" id="an-status" role="status"></p>
       </details>
+      <p class="muted" id="p-notif-sum"></p>
       <div class="scroll">
         <table>
-          <thead><tr><th><input type="checkbox" id="p-all" aria-label="Tout cocher"></th><th>Pseudo</th><th>Cartes</th><th>Boosters</th><th>Vu</th><th title="Peut offrir des boosters depuis l'appli">Peut offrir</th><th title="Compte test : tout débloqué, rien n'est enregistré">Test</th><th title="Joueur normal qui peut aussi jouer aux jeux en test">Testeur jeux</th><th></th></tr></thead>
+          <thead><tr><th><input type="checkbox" id="p-all" aria-label="Tout cocher"></th><th>Pseudo</th><th>Cartes</th><th>Boosters</th><th>Vu</th><th title="Notifications activées : nombre de téléphones">Notifs</th><th title="Peut offrir des boosters depuis l'appli">Peut offrir</th><th title="Compte test : tout débloqué, rien n'est enregistré">Test</th><th title="Joueur normal qui peut aussi jouer aux jeux en test">Testeur jeux</th><th></th></tr></thead>
           <tbody id="p-body"><tr><td colspan="9" class="muted">Chargement…</td></tr></tbody>
         </table>
       </div>
@@ -659,12 +660,20 @@ async function loadPlayers() {
   $("p-body").innerHTML = data.length ? data.map(p => `<tr data-id="${p.id}">
     <td><input type="checkbox" class="p-sel" aria-label="Choisir ${esc(p.pseudo)}"></td>
     <td class="pseudo">${esc(p.pseudo)}</td><td class="num">${p.cartes}</td><td class="num">${p.stock} + ${p.gifts} offert${p.gifts > 1 ? "s" : ""}</td>
-    <td class="muted">${when(p.last_seen)}</td>
+    <td class="muted">${when(p.last_seen)}</td><td class="muted p-notif">…</td>
     <td><input type="checkbox" class="p-gifter" ${p.can_gift ? "checked" : ""} aria-label="${esc(p.pseudo)} peut offrir des boosters"></td>
     <td><input type="checkbox" class="p-test" ${p.is_test ? "checked" : ""} aria-label="${esc(p.pseudo)} est un compte test"></td>
     <td><input type="checkbox" class="p-gtest" ${p.game_tester ? "checked" : ""} ${p.game_tester === undefined ? "disabled title=\"Mise à jour n° 23 nécessaire\"" : ""} aria-label="${esc(p.pseudo)} teste les jeux"></td>
     <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn p-pin" type="button">Code</button><button class="btn p-ren" type="button">Renommer</button><button class="btn danger p-del" type="button">Suppr.</button></div></td>
-  </tr>`).join("") : `<tr><td colspan="9" class="muted">Personne ne s'est encore inscrit.</td></tr>`;
+  </tr>`).join("") : `<tr><td colspan="10" class="muted">Personne ne s'est encore inscrit.</td></tr>`;
+  // qui a activé les notifications (mise à jour n° 31)
+  let subs = null; try { const r = await SB.rpc("admin_push_subs"); if (!r.error) subs = r.data || []; } catch (e) {}
+  const by = {}; (subs || []).forEach(x => { by[x.id] = x; });
+  document.querySelectorAll("#p-body tr[data-id]").forEach(tr => { const c = tr.querySelector(".p-notif"); if (!c) return; const x = by[tr.dataset.id];
+    c.textContent = subs == null ? "?" : !x ? "—" : `🔔${x.phones > 1 ? " ×" + x.phones : ""}${x.annonces ? "" : " (sans annonces)"}`;
+    c.title = subs == null ? "Lance la mise à jour n° 31" : !x ? "Notifications pas activées" : `${x.phones} téléphone${x.phones > 1 ? "s" : ""}${x.annonces < x.phones ? `, annonces coupées sur ${x.phones - x.annonces}` : ""}`; });
+  const n = (subs || []).filter(x => players.some(p => p.id === x.id && !p.is_test)).length;
+  $("p-notif-sum").textContent = subs ? `🔔 ${n} joueur${n > 1 ? "s" : ""} sur ${players.filter(p => !p.is_test).length} ont activé les notifications.` : "";
 }
 $("p-refresh").onclick = loadPlayers;
 $("p-all").onchange = e => document.querySelectorAll(".p-sel").forEach(c => c.checked = e.target.checked);
