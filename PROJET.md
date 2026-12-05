@@ -127,8 +127,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 29 | maj-29-frequentation-jeux | Fréquentation des jeux (parties par jour et par heure, invités anonymes) |
 | 30 | maj-30-defis | Défis entre joueurs (Monome Hero) |
 | 31 | maj-31-annonces | Annonces : notification avec un message perso (admin, onglet Joueurs) |
+| 32 | maj-32-admin-defis | Suivi des défis 1 VS 1 dans l'admin (onglet Jeux) |
 
-La prochaine mise à jour sera la **n° 32**.
+La prochaine mise à jour sera la **n° 33**.
 
 ## Tester
 

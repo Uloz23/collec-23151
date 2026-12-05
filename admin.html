@@ -321,6 +321,8 @@ td.num { font-variant-numeric: tabular-nums; }
       <h3 style="margin:6px 0 4px">Fréquentation</h3>
       <div class="row"><select id="gm-agame" style="flex:1"></select><button class="btn" id="gm-aload" type="button">Afficher</button></div>
       <div id="gm-activity"><p class="muted">Choisis un jeu.</p></div>
+      <h3 style="margin:18px 0 4px">⚔ 1 VS 1</h3>
+      <div id="gm-defis"><p class="muted">Choisis un jeu.</p></div>
       <h3 style="margin:18px 0 4px">Réglages des jeux</h3>
       <div id="gm-list"></div>
       <details><summary class="muted">Aide sur les réglages (JSON)</summary><pre class="muted" style="white-space:pre-wrap;font-size:13px">{
@@ -427,7 +429,7 @@ async function loadGames() {
   $("gm-agame").innerHTML = games.filter(g => g.status !== "soon" && g.status !== "off").concat(games.filter(g => g.status === "soon" || g.status === "off"))
     .map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
   if (keep) $("gm-agame").value = keep;
-  loadActivity();
+  loadActivity(); loadDefisAdmin();
 }
 async function saveGame(fs, idOverride) {
   const id = idOverride || fs.dataset.id;
@@ -487,8 +489,30 @@ async function loadActivity() {
       <div><b>Chants les plus joués</b><ul class="st-list">${(d.pistes || []).map(x => `<li><span class="st-name">${esc(x.piste)}</span> <span class="muted">× ${x.parties}</span></li>`).join("") || "<li class='muted'>—</li>"}</ul></div>
     </div>`;
 }
-$("gm-aload").onclick = loadActivity;
-$("gm-agame").onchange = loadActivity;
+/* 1 VS 1 : les défis du jeu (mise à jour n° 32) */
+async function loadDefisAdmin() {
+  const id = $("gm-agame").value, box = $("gm-defis"); if (!id) return;
+  const { data: d, error } = await SB.rpc("admin_defis", { p_game: id });
+  if (error) { box.innerHTML = `<p class="muted">${/admin_defis|game_defis/.test(error.message) ? "Installe les mises à jour n° 30 et 32 pour suivre les défis." : "Erreur : " + esc(error.message)}</p>`; return; }
+  const L = d.liste || [];
+  const tr = t => { const [c, v, f] = String(t).split("/"); return `${c} · ${v === "court" ? "courte" : "entière"} · ${f === "tres" ? "très difficile" : f}`; };
+  const sc = (j, s, a) => !j ? "<span class='muted'>pas joué</span>" : `${Number(s || 0).toLocaleString("fr-FR")}${a != null ? ` <span class="muted">${Number(a).toFixed(1)} %</span>` : ""}`;
+  const etat = x => x.status === "attente" ? `en attente de réponse` : x.status === "encours" ? `en cours, reste ${Math.max(0, Math.round((Date.parse(x.deadline) - Date.now()) / 36e5))} h`
+    : x.status === "refuse" ? "refusé" : x.status === "expire" ? "pas accepté à temps"
+    : x.result === "aucun" ? "personne n'a joué" : x.result === "egal" ? "égalité" : `<b>${esc(x.result === "from" ? x.de : x.contre)}</b> gagne`;
+  const gain = x => [x.de_gain ? `${esc(x.de)} +${x.de_gain}` : "", x.contre_gain ? `${esc(x.contre)} +${x.contre_gain}` : ""].filter(Boolean).join(", ");
+  box.innerHTML = `
+    <div class="st-tiles">${[["Défis lancés", d.total], ["En cours", d.en_cours], ["Joués jusqu'au bout", d.joues], ["Refusés ou expirés", d.refuses], ["Boosters gagnés", d.boosters], ["Joueurs", d.joueurs]]
+      .map(([l, x]) => `<div class="st-tile"><b>${x}</b><span>${l}</span></div>`).join("")}</div>
+    ${L.length ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Quand</th><th>Défieur</th><th>Défié</th><th>Version</th><th>Scores</th><th>Résultat</th><th>Boosters</th></tr></thead><tbody>
+      ${L.map(x => `<tr><td class="muted" style="white-space:nowrap">${when(x.t)}</td><td class="pseudo">${esc(x.de)}</td><td class="pseudo">${esc(x.contre)}</td>
+        <td>${esc(tr(x.track))} <span class="muted">(${x.boosters} en jeu)</span></td>
+        <td style="white-space:nowrap">${x.status === "encours" || x.status === "fini" ? `${sc(x.de_joue, x.de_score, x.de_acc)}<br>${sc(x.contre_joue, x.contre_score, x.contre_acc)}` : "<span class='muted'>—</span>"}</td>
+        <td>${etat(x)}</td><td>${gain(x) || "<span class='muted'>—</span>"}</td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="muted">Aucun défi pour l'instant.</p>`}`;
+}
+$("gm-aload").onclick = () => { loadActivity(); loadDefisAdmin(); };
+$("gm-agame").onchange = () => { loadActivity(); loadDefisAdmin(); };
 $("gm-add").onclick = () => {
   const id = $("gm-newid").value.trim().toLowerCase();
   if (!/^[a-z0-9-]{2,30}$/.test(id)) return say($("gm-status"), "Identifiant : lettres minuscules, chiffres et tirets (2 à 30).", false);
