@@ -1264,9 +1264,13 @@ function endSwipe(e, cancelled) {
   const s = sw; sw = null;
   s.el.style.translate = ""; s.el.style.rotate = "";
   if (!s.moved) return;
-  swiped = true;
-  if (!cancelled && Math.abs(e.clientX - s.x) > 50) { swiped = false; advance(); setTimeout(() => { swiped = false; }, 0); swiped = true; }
+  if (!cancelled && Math.abs(e.clientX - s.x) > 50) { swiped = false; advance(); }
+  ignoreClick();
 }
+// Le « clic » qui suit parfois un glissement est ignoré… mais seulement juste après :
+// sur téléphone, un glissement n'est souvent suivi d'aucun clic, et le vrai toucher suivant était perdu.
+let swipeT = 0;
+function ignoreClick() { swiped = true; clearTimeout(swipeT); swipeT = setTimeout(() => { swiped = false; }, 350); }
 $("ov-stage").addEventListener("pointerup", e => endSwipe(e, false));
 $("ov-stage").addEventListener("pointercancel", e => endSwipe(e, true));
 
@@ -1275,7 +1279,7 @@ function endCut(e, cancelled) {
   const c = cut; cut = null;
   c.pk.classList.remove("cutting");
   if (!c.moved) return;
-  swiped = true; // le « clic » qui suit un glissement est ignoré
+  ignoreClick(); // le « clic » qui suit un glissement est ignoré
   if (!cancelled && Math.abs(e.clientX - c.x) >= cutNeeded(c.pk)) tearPack(c.dir);
   else c.pk.style.setProperty("--cut", "0%");
 }
