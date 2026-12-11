@@ -358,6 +358,8 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .game-badge.new { background: var(--fams); color: #fff; border-color: transparent; }
 .game-badge.test { background: #3b6; color: #08150b; border-color: transparent; }
 .tab-dot { position: absolute; top: 6px; left: calc(50% + 14px); width: 10px; height: 10px; border-radius: 50%; background: var(--fams); }
+.tab-dot.num { width: auto; min-width: 18px; height: 18px; top: 2px; padding: 0 5px; background: #e8603a; color: #fff; font: 700 11px/18px var(--f-label); text-align: center; }
+.game-vs { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; font-family: var(--f-label); font-weight: 700; font-size: 13px; letter-spacing: .06em; background: #e8603a; color: #fff; box-shadow: 0 0 12px rgba(232,96,58,.6); }
 /* Un jeu ouvert : plein écran par-dessus l'appli */
 .game-ov { position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column; background: #0b0707; }
 .game-ov[hidden] { display: none; }
@@ -1634,7 +1636,7 @@ $("login-form").addEventListener("submit", async e => {
   finally { go.disabled = false; }
 });
 $("logout-btn").onclick = () => { saveToken(null); state.owned = {}; trades = []; renderTrades(); $("notif-btn").hidden = true; renderAll(); setMode("old"); showLogin("Connecte-toi avec ton pseudo et ton code."); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshState(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshState(); loadDefiCounts(); } });
 
 /* ================= Échanges ================= */
 let TRADE_GROUPS = [["gadz", "commune", "peu-commune"], ["rare", "mythique"]]; // raretés qui s'échangent entre elles (réglage admin)
@@ -2009,13 +2011,30 @@ async function loadGames(force) {
   if (!gamesLoading) gamesLoading = rpc("games_list", { p_token: TOKEN })
     .then(r => { GAMES = Array.isArray(r) && r.length ? r : GAMES_TEASER; })
     .catch(() => { GAMES = GAMES_TEASER; })
-    .finally(() => { gamesLoading = null; renderGamesDot(); if (applyMaitre()) { renderFilters(); renderAlbum(); } });
+    .finally(() => { gamesLoading = null; renderGamesDot(); loadDefiCounts(); if (applyMaitre()) { renderFilters(); renderAlbum(); } });
   await gamesLoading; return GAMES;
 }
 // Tant qu'aucun jeu n'est jouable, l'onglet s'appelle « À venir » et n'affiche que « Tu verras » (sauf pour les comptes test)
 const gamesTeaser = () => !state.isTest && !(GAMES || []).some(playable);
+// Défis 1 VS 1 qui attendent le joueur (à accepter ou à jouer), par jeu
+let DEFI_TODO = {}, defiAt = 0;
+async function loadDefiCounts(force) {
+  if (!TOKEN || state.isTest || (!force && Date.now() - defiAt < 30000)) return;
+  defiAt = Date.now();
+  const next = {};
+  await Promise.all((GAMES || []).filter(g => playable(g) && g.id === "rythme").map(async g => {
+    try { const L = await rpc("game_defis", { p_token: TOKEN, p_game: g.id }) || [];
+      const n = L.filter(x => (x.status === "attente" && !x.mine) || (x.status === "encours" && !x.played)).length; if (n) next[g.id] = n;
+    } catch (e) {}
+  }));
+  DEFI_TODO = next; renderGamesDot();
+  document.querySelectorAll("#games-grid .game-tile").forEach(t => { const n = DEFI_TODO[t.dataset.game], b = t.querySelector(".game-vs");
+    if (b) b.remove(); if (n) t.insertAdjacentHTML("beforeend", `<span class="game-vs">⚔ ${n} défi${n > 1 ? "s" : ""}</span>`); });
+}
 function renderGamesDot() {
-  const v = seenGames(); $("tab-jeux-dot").hidden = !(GAMES || []).some(g => playable(g) && !v.includes(g.id));
+  const v = seenGames(), nd = Object.values(DEFI_TODO).reduce((a, b) => a + b, 0), dot = $("tab-jeux-dot");
+  dot.hidden = !nd && !(GAMES || []).some(g => playable(g) && !v.includes(g.id));
+  dot.textContent = nd || ""; dot.classList.toggle("num", !!nd);
   $("tab-jeux-lbl").textContent = gamesTeaser() ? "À venir" : "Jeux";
   $("tab-jeux-ico").textContent = gamesTeaser() ? "?" : "♫";
 }
@@ -2031,7 +2050,7 @@ async function renderGames() {
     const badge = g.status === "soon" ? `<span class="game-badge">À venir</span>` : g.status === "test" ? `<span class="game-badge test">Test</span>` : !v.includes(g.id) ? `<span class="game-badge new">Nouveau</span>` : "";
     return `<button type="button" class="game-tile" data-game="${esc(g.id)}" ${playable(g) ? "" : 'aria-disabled="true"'}>
       <div class="game-img" ${img}>${g.image ? "" : (g.icon || GAME_ICON[g.id] || "✦")}</div>${badge}
-      <div class="game-body"><span class="game-name">${esc(g.name)}</span><span class="game-desc">${esc(g.description || "")}</span></div></button>`;
+      <div class="game-body"><span class="game-name">${esc(g.name)}</span><span class="game-desc">${esc(g.description || "")}</span></div>${DEFI_TODO[g.id] ? `<span class="game-vs">⚔ ${DEFI_TODO[g.id]} défi${DEFI_TODO[g.id] > 1 ? "s" : ""}</span>` : ""}</button>`;
   }).join("");
 }
 $("games-grid").addEventListener("click", e => {
@@ -2112,7 +2131,7 @@ function closeGame(fromBack) {
   if (!fromBack) try { if (history.state && history.state.jeu) history.back(); } catch (e) {}
   try { curGame.def && curGame.def.stop && curGame.def.stop(); } catch (e) { console.error(e); }
   curGame = null; $("game-root").innerHTML = ""; $("game-ov").hidden = true; document.body.style.overflow = "";
-  renderGames();
+  renderGames(); loadDefiCounts(true);
 }
 $("game-quit").addEventListener("click", () => {
   // ailleurs que sur l'écran titre du jeu : retour au menu principal du jeu ; sur l'écran titre : on quitte
