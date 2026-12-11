@@ -49,6 +49,8 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 - Raretés : gadz, commune, peu-commune, rare, mythique. Versions : normale, brillante, full art (`textless`), dorée,
   et **Maître** (`maitre`, gagnée dans Monome Hero, seulement pour 5 cartes Chant).
 - Les boosters sont tirés **côté serveur** (`open_booster`), selon les « slots » des réglages (JSON de l'admin).
+  Quand une carte sort en dorée ou en full art, elle est retirée au hasard parmi toutes les cartes (réglage `special_any_card`, `maj-33`) :
+  le nombre de dorées et de full art ne change pas, seule la carte qui les porte change.
 - **God packs** : au moins une dorée et une full art, communes et peu communes forcément dorées ou full art.
   Ceux qui ont le droit d'offrir (et l'admin) peuvent garantir que le prochain booster d'un joueur sera un god pack, avec un message ou en discrétion.
 - **Cartes hors-série** (case dans l'admin) : jamais dans les boosters ni les échanges, section à part dans l'album, hors des totaux.
@@ -128,8 +130,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 30 | maj-30-defis | Défis entre joueurs (Monome Hero) |
 | 31 | maj-31-annonces | Annonces : notification avec un message perso (admin, onglet Joueurs) |
 | 32 | maj-32-admin-defis | Suivi des défis 1 VS 1 dans l'admin (onglet Jeux) |
+| 33 | maj-33-dorees-toutes-cartes | Dorées et full art tirées parmi toutes les cartes, sans distinction de rareté |
 
-La prochaine mise à jour sera la **n° 33**.
+La prochaine mise à jour sera la **n° 34**.
 
 ## Tester
 
