@@ -39,9 +39,13 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+/* Fond dégradé sur un calque fixe à part : un fond « fixed » obligeait le téléphone à tout repeindre à chaque défilement */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-2), var(--bg) 70%); transform: translateZ(0); }
+/* Pendant le défilement, les reflets animés des cartes de l'album sont mis en pause */
+html.scrolling .album .card *, html.scrolling .album .card *::before, html.scrolling .album .card *::after, html.scrolling .album .card::before, html.scrolling .album .card::after { animation-play-state: paused !important; }
 [hidden] { display: none !important; }
 body {
-  background: radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-2), var(--bg) 70%) fixed, var(--bg);
+  background: var(--bg);
   color: var(--parchment);
   font-family: var(--f-body);
   font-size: 16px;
@@ -2013,6 +2017,8 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instal
 window.addEventListener("appinstalled", () => { try { localStorage.setItem("collec23151-install-ok", "1"); } catch (e) {} renderInstall(); });
 $("install-go").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; renderInstall(); });
 $("install-x").addEventListener("click", () => { try { localStorage.setItem("collec23151-install-ok", "1"); } catch (e) {} renderInstall(); });
+// Repère le défilement (voir html.scrolling dans le style)
+{ let st = null; addEventListener("scroll", () => { if (!st) document.documentElement.classList.add("scrolling"); clearTimeout(st); st = setTimeout(() => { st = null; document.documentElement.classList.remove("scrolling"); }, 180); }, { passive: true }); }
 if ("serviceWorker" in navigator && !/[?&]apercu/.test(location.search)) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ================= Jeux =================
