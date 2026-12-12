@@ -49,7 +49,10 @@
 .textbox.gadz.t-xl .pn-sub { font-size: 3.8cqw; }
 .textbox { position: relative; isolation: isolate; }
 .textbox::before { content: ""; position: absolute; inset: 6% 4%; z-index: -1; background: url("assets/logo-fams.png") center / contain no-repeat; opacity: .14; pointer-events: none; }
-.numbering { position: relative; z-index: 1; display: flex; justify-content: space-between; font-family: var(--f-label); font-weight: 500; font-size: 3.2cqw; letter-spacing: .1em; text-transform: uppercase; color: var(--c-num); padding-inline: 1cqw; font-variant-numeric: tabular-nums; }
+.numbering .nr { display: inline-flex; align-items: center; gap: 1.4cqw; }
+/* Numéro de série : un chiffre en Zagots entouré, comme le symbole d'extension des cartes à collectionner */
+.numbering .serie { display: inline-grid; place-items: center; width: 6.2cqw; height: 6.2cqw; margin-block: -1.5cqw; border: .4cqw solid currentColor; border-radius: 50%; font-family: var(--f-gadz); font-weight: 400; font-size: 5cqw; line-height: 1; letter-spacing: 0; padding-top: .5cqw; box-sizing: border-box; }
+.numbering { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; font-family: var(--f-label); font-weight: 500; font-size: 3.2cqw; letter-spacing: .1em; text-transform: uppercase; color: var(--c-num); padding-inline: 1cqw; font-variant-numeric: tabular-nums; }
 
 /* Variante textless : l'image occupe toute la carte */
 .v-textless .frame { display: flex; flex-direction: column; gap: 2cqw; }

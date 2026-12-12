@@ -131,8 +131,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 31 | maj-31-annonces | Annonces : notification avec un message perso (admin, onglet Joueurs) |
 | 32 | maj-32-admin-defis | Suivi des défis 1 VS 1 dans l'admin (onglet Jeux) |
 | 33 | maj-33-dorees-toutes-cartes | Dorées et full art tirées parmi toutes les cartes, sans distinction de rareté |
+| 34 | maj-34-series | Numéro de série des cartes (colonne `serie`, 1 = première fournée), affiché entouré en Zagots en bas à droite de la carte ; à l'installation, les brouillons passent en série 2 |
 
-La prochaine mise à jour sera la **n° 34**.
+La prochaine mise à jour sera la **n° 35**.
 
 ## Tester
 
