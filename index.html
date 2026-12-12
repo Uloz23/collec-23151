@@ -118,7 +118,15 @@ button { font: inherit; color: inherit; }
 .tile { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; transition: transform .2s ease; }
 .tile:hover:not(.missing) { transform: translateY(-3px); }
 .tile.missing { cursor: default; }
-.tile.missing .cardback { filter: grayscale(1) brightness(.4); }
+/* Cartes manquantes : dos assombri par un voile (un filtre sur des dizaines de dos faisait ramer le défilement) */
+.tile.missing .cardback { box-shadow: none; }
+.tile.missing .cardback-in { background: #151212; }
+.tile.missing .cardback-face { background: radial-gradient(circle at 50% 45%, #393333, #1b1818 72%); border-color: #4a4543; }
+.tile.missing .cardback-face::before { border-color: rgba(230,223,210,.12); }
+.tile.missing .cardback-logo { filter: none !important; opacity: .16; }
+.tile.missing .cardback-am { filter: none; opacity: 0; }
+/* Les cartes hors de l'écran ne sont pas dessinées tant qu'on n'y arrive pas */
+.album .tile { content-visibility: auto; contain-intrinsic-size: auto 230px; }
 .tile .slot-num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; font-family: var(--f-label); color: rgba(241,223,174,.75); pointer-events: none; }
 .tile .slot-num b { font-size: 26px; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .tile .slot-num span { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
@@ -753,7 +761,7 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
   add(`écran ${screen.width}×${screen.height} ×${devicePixelRatio} · ${navigator.userAgent.match(/(OPR|Edg|Chrome|Firefox)\/[\d.]+/g)?.join(" ") || ""}`);
 })();
 </script>
-<script src="carte.js?v=8"></script>
+<script src="carte.js?v=9"></script>
 <script>
 (() => {
 /* ================= Données : tout vient de la base Supabase ================= */
@@ -886,9 +894,11 @@ async function rpc(name, args) {
   return data;
 }
 let refreshing = false;
-async function refreshState() {
-  if (!TOKEN || refreshing) return;
-  refreshing = true;
+let lastRefresh = 0;
+async function refreshState(auto) {
+  // Appel automatique (minuteur) : au plus une fois toutes les 15 s, même si l'heure du serveur et celle du téléphone diffèrent
+  if (!TOKEN || refreshing || (auto && Date.now() - lastRefresh < 15000)) return;
+  refreshing = true; lastRefresh = Date.now();
   try { applyState(await rpc("me", { p_token: TOKEN })); renderAll(); } catch (e) {} finally { refreshing = false; }
 }
 
@@ -900,6 +910,7 @@ const $ = id => document.getElementById(id);
 
 let filter = "Tous";   // type
 let rfilter = null;    // rareté
+let sfilter = null;    // série (fournée)
 let vfilter = null;    // version : avec un filtre de version, on ne compte et n'affiche que les cartes possédées dans cette version
 const hasIt = id => vfilter ? (OWN()[id + ":" + vfilter] || 0) : ownedCount(id) + hasMaitre(id);
 const RARITY_ORDER = ["gadz", "commune", "peu-commune", "rare", "mythique"];
@@ -915,20 +926,25 @@ function renderFilters() {
     sel.onchange = () => { onPick(sel.value || null); renderFilters(); renderAlbum(); };
     l.appendChild(sel); f.appendChild(l);
   };
-  const byR = rfilter ? CARDS.filter(c => c.rarity === rfilter) : CARDS;
+  // Filtre de série : les autres menus ne comptent que les cartes de la série choisie
+  const SER = [...new Set(CARDS.map(c => c.serie || 1))].sort((a, b) => a - b);
+  if (sfilter && !SER.includes(+sfilter)) sfilter = null;
+  const base = sfilter ? CARDS.filter(c => (c.serie || 1) === +sfilter) : CARDS;
+  if (SER.length > 1) menu("Série", sfilter, [[null, "Toutes"], ...SER.map(n => [String(n), `Série ${n} ${count(CARDS.filter(c => (c.serie || 1) === n))}`])], v => { sfilter = v; });
+  const byR = rfilter ? base.filter(c => c.rarity === rfilter) : base;
   menu("Type", filter === "Tous" ? null : filter,
-    [[null, "Tous"], ...TYPES.filter(t => CARDS.some(c => c.type === t)).map(t => [t, `${t} ${count(byR.filter(c => c.type === t))}`])],
+    [[null, "Tous"], ...TYPES.filter(t => base.some(c => c.type === t)).map(t => [t, `${t} ${count(byR.filter(c => c.type === t))}`])],
     v => { filter = v || "Tous"; });
-  const byT = filter === "Tous" ? CARDS : CARDS.filter(c => c.type === filter);
+  const byT = filter === "Tous" ? base : base.filter(c => c.type === filter);
   menu("Rareté", rfilter,
     [[null, "Toutes"], ...RARITY_ORDER.filter(r => byT.some(c => c.rarity === r)).map(r => [r, `${RLABEL[r]} ${count(byT.filter(c => c.rarity === r))}`])],
     v => { rfilter = v; });
   menu("Version", vfilter,
-    [[null, "Toutes"], ...[["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ...(CARDS.some(c => c.maitreImg) ? [["maitre", "Maître"]] : [])].map(([v, l]) => [v, `${l} ${CARDS.filter(c => OWN()[c.id + ":" + v]).length}`])],
+    [[null, "Toutes"], ...[["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ...(CARDS.some(c => c.maitreImg) ? [["maitre", "Maître"]] : [])].map(([v, l]) => [v, `${l} ${base.filter(c => OWN()[c.id + ":" + v]).length}`])],
     v => { vfilter = v; });
-  if (filter !== "Tous" || rfilter || vfilter) {
+  if (filter !== "Tous" || rfilter || vfilter || sfilter) {
     const r = document.createElement("button"); r.type = "button"; r.className = "reset"; r.textContent = "✕ Tout afficher";
-    r.onclick = () => { filter = "Tous"; rfilter = null; vfilter = null; renderFilters(); renderAlbum(); };
+    r.onclick = () => { filter = "Tous"; rfilter = null; vfilter = null; sfilter = null; renderFilters(); renderAlbum(); };
     f.appendChild(r);
   }
 }
@@ -936,12 +952,13 @@ function renderAlbum() {
   const a = $("album"); a.innerHTML = "";
   let lastType = null;
   // Avec un filtre de version, on n'affiche que les cartes possédées dans cette version
-  const shown = CARDS.filter(c => (filter === "Tous" || c.type === filter) && (!rfilter || c.rarity === rfilter) && (!vfilter || hasIt(c.id)));
+  const inS = c => !sfilter || (c.serie || 1) === +sfilter;
+  const shown = CARDS.filter(c => inS(c) && (filter === "Tous" || c.type === filter) && (!rfilter || c.rarity === rfilter) && (!vfilter || hasIt(c.id)));
   if (!shown.length) a.innerHTML = `<p class="album-empty">${vfilter ? "Aucune carte dans cette version pour l'instant." : "Aucune carte avec ces filtres."}</p>`;
   shown.forEach(card => {
     if (filter === "Tous" && card.type !== lastType) {
       lastType = card.type;
-      const list = CARDS.filter(c => c.type === card.type && (!rfilter || c.rarity === rfilter)), have = list.filter(c => hasIt(c.id) > 0).length;
+      const list = CARDS.filter(c => inS(c) && c.type === card.type && (!rfilter || c.rarity === rfilter)), have = list.filter(c => hasIt(c.id) > 0).length;
       const h = document.createElement("h3"); h.className = "album-sep";
       h.innerHTML = `${esc(card.type)} <small>${have} / ${list.length}</small>`;
       a.appendChild(h);
@@ -957,7 +974,7 @@ function renderAlbum() {
       s.innerHTML = `<b>${pad(card.num)}</b><span>${esc(card.type)}</span>`;
       t.appendChild(s);
     } else {
-      t.appendChild(cardEl(card, vfilter || bestVariant(card.id)));
+      t.appendChild(cardEl(card, vfilter || bestVariant(card.id), true));
       t.setAttribute("aria-label", `${card.name}, possédée ${n} fois`);
       const b = document.createElement("div"); b.className = "badges";
       // Une pastille par variante possédée (avec le nombre), puis le total
@@ -975,7 +992,7 @@ function renderAlbum() {
     a.appendChild(t);
   });
   // Hors-série : affiché sans filtre ; les cartes pas encore gagnées restent mystérieuses
-  if (HSCARDS.length && filter === "Tous" && !rfilter && !vfilter) {
+  if (HSCARDS.length && filter === "Tous" && !rfilter && !vfilter && !sfilter) {
     const h = document.createElement("h3"); h.className = "album-sep";
     h.innerHTML = `Hors-série <small>${HSCARDS.filter(c => ownedCount(c.id) > 0).length} / ${HSCARDS.length}</small>`;
     a.appendChild(h);
@@ -1006,7 +1023,7 @@ function fmtDelay(ms) {
 function renderReserve() {
   if (typeof renderFreeGift === "function") renderFreeGift();
   const now = Date.now(), p = $("pips"), CAP = state.cap;
-  if (state.nextAt && now >= state.nextAt) refreshState();
+  if (state.nextAt && now >= state.nextAt) refreshState(true);
   let html = "";
   for (let i = 0; i < CAP; i++) html += `<span class="pip${i < state.stock ? " on" : ""}"></span>`;
   if (state.gifts > 0) html += `<span class="extra">+${state.gifts} offert${state.gifts > 1 ? "s" : ""}</span>`;
@@ -1032,7 +1049,14 @@ function renderReserve() {
 function renderLegend() {
   $("legend").innerHTML = ["gadz", ...RORDER].map(r => `<li><span class="rarity rl-${r}" aria-hidden="true"></span>${RLABEL[r]}</li>`).join("");
 }
-function renderAll() { renderInstall(); renderFreeGift(); if (TOKEN && $("fg-who").options.length < 2) loadGiftList(); renderReserve(); renderProgress(); renderFilters(); renderAlbum(); if (!$("page-fams").hidden) renderBoard(); }
+function renderAll() { renderInstall(); renderFreeGift(); if (TOKEN && $("fg-who").options.length < 2) loadGiftList(); renderReserve(); renderProgress(); renderAlbumIfChanged(); if (!$("page-fams").hidden) renderBoard(); }
+// L'album (des dizaines de cartes) n'est redessiné que si la collection a changé : redessiner pour rien faisait ramer la page
+let albumKey = "";
+function renderAlbumIfChanged() {
+  const k = JSON.stringify([peek ? peek.pseudo || 1 : 0, CARDS.length, state.owned]);
+  if (k === albumKey && $("album").childElementCount) return;
+  albumKey = k; renderFilters(); renderAlbum();
+}
 
 /* ================= Navigation entre les deux pages ================= */
 function showPage(name) {

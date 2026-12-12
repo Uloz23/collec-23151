@@ -60,7 +60,7 @@ const nameSize = n => { const parts = n.split("//"); if (parts.length > 1) { con
 const nameHTML = n => n.replace(/[\u00a0\u202f]/g, " ").split("//").map(x => esc(x.trim())).join("<br>");
 // Les animations des cartes hors de l'écran sont mises en pause (album long, grand écran)
 const pauseIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("pause", !e.isIntersecting)), { rootMargin: "150px" }) : null;
-function cardEl(card, variant = "normale") {
+function cardEl(card, variant = "normale", lazy = false) {
   const el = document.createElement("div");
   // Les dorées sont aussi en pleine carte (mise en page textless + cadre or)
   const full = variant === "textless" || variant === "doree" || variant === "maitre";
@@ -68,7 +68,7 @@ function cardEl(card, variant = "normale") {
   const u = ++uidc;
   el.innerHTML = `<div class="card-in"><div class="frame">
     <div class="bar top"><span class="name${nameSize(card.nameRaw || card.name)}">${nameHTML(card.nameRaw || card.name)}</span></div>
-    <div class="art">${variant === "maitre" && card.maitreImg ? `<img src="${esc(card.maitreImg)}" alt="">` : photoOf(card) ? `<img src="${full && photoOf(card).textless ? photoOf(card).textless : photoOf(card).normale}" alt="">` : ART[card.art](u, card.hue, { bg: card.colors.bg, fg: card.colors.fg })}</div>
+    <div class="art">${variant === "maitre" && card.maitreImg ? `<img src="${esc(card.maitreImg)}" alt="" decoding="async">` : photoOf(card) ? `<img src="${full && photoOf(card).textless ? photoOf(card).textless : photoOf(card).normale}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async">` : ART[card.art](u, card.hue, { bg: card.colors.bg, fg: card.colors.fg })}</div>
     <div class="bar mid"><span class="type">${hasAudio(card) ? "♪ " : ""}${card.kind ? esc(card.type) + " – " + esc(card.kind) : esc(card.type) + (card.sub ? " · " + esc(card.sub) : "")}</span><span class="rarity rl-${card.rarity}" role="img" aria-label="${RLABEL[card.rarity]}"></span></div>
     ${textboxHTML(card)}
     <div class="numbering"><span>${card.fams ? esc(card.fams) : "23-151"}</span><span class="nr">${card.serie && !card.horsSerie ? `<b class="serie" aria-label="Série ${card.serie}">${card.serie}</b>` : ""}${card.horsSerie ? "Hors-série" : pad(card.num || card.id) + " / " + pad(CARDS.length)}</span></div>
