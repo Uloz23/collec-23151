@@ -119,6 +119,7 @@ td.num { font-variant-numeric: tabular-nums; }
 .media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 14px; }
 .media { display: grid; gap: 8px; padding: 12px; min-width: 0; align-content: start; border: 1px dashed var(--line); border-radius: 12px; }
 .media .cur { width: 100%; box-sizing: border-box; justify-self: center; border-radius: 8px; background: #0b0707 center / cover no-repeat; border: 1px solid var(--line); }
+.media .cur { display: grid; place-items: center; color: var(--muted, #a99); font-size: 14px; }
 .media .cur.landscape { aspect-ratio: 4 / 3; } .media .cur.portrait { aspect-ratio: 63 / 88; max-width: 200px; }
 .preview { display: grid; gap: 8px; }
 .preview iframe { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 12px; background: #120d0a; }
@@ -264,6 +265,8 @@ td.num { font-variant-numeric: tabular-nums; }
           <label class="btn" style="text-align:center">Prendre ou choisir une photo<input type="file" accept="image/*" id="f-textless" hidden></label>
           <button class="btn" type="button" id="r-textless">Recadrer la photo actuelle</button>
           <button class="btn danger" type="button" id="x-textless">Retirer cette photo</button>
+          <button class="btn" type="button" id="n-textless">Pas d'illustration en full art</button>
+          <p class="muted" style="margin:0;font-size:13px">Sans photo full art, la carte réutilise la photo normale, recadrée. Si elle rend mal, choisis « Pas d'illustration » : le full art et la dorée affichent alors l'illustration par défaut (la silhouette pour un gadz).</p>
         </div>
         <div class="media">
           <h2>Sons</h2>
@@ -815,7 +818,7 @@ function renderCards() {
   cards = sortCards(cards); const nums = {}; cards.filter(c => c.published).forEach((c, i) => { nums[c.id] = i + 1; });
   NUMS = nums; NTOTAL = Object.keys(nums).length;
   const tile = c => {
-    const img = media(c.photo_normale || c.photo_textless);
+    const img = media(c.photo_normale || (c.photo_textless !== "none" && c.photo_textless));
     const tag = c.published ? "button" : "div"; // une case à cocher ne peut pas être dans un bouton
     return `<${tag} class="ctile${c.published ? "" : " off"}" ${c.published ? 'type="button"' : 'role="button" tabindex="0"'} data-id="${c.id}">${c.published ? "" : `<input type="checkbox" class="pick" data-id="${c.id}" aria-label="Publier ${esc(c.name)}"${draftPick.has(c.id) ? " checked" : ""}>`}
       <div class="thumb" style="${img ? `background-image:url('${img}')` : ""}">${img ? "" : "pas de photo"}</div>
@@ -903,7 +906,10 @@ function showMedia() {
   queuePreview();
   const c = current;
   $("m-normale").style.backgroundImage = c.photo_normale ? `url('${media(c.photo_normale)}')` : "none";
-  $("m-textless").style.backgroundImage = c.photo_textless ? `url('${media(c.photo_textless)}')` : "none";
+  const none = c.photo_textless === "none";
+  $("m-textless").style.backgroundImage = c.photo_textless && !none ? `url('${media(c.photo_textless)}')` : "none";
+  $("m-textless").textContent = none ? "Sans illustration" : "";
+  $("n-textless").hidden = none;
   $("a-cur").textContent = [c.audio_normale && "son de base ✓", c.audio_textless && "remix ✓", c.audio_doree && "son dorée ✓"].filter(Boolean).join(" · ") || "Pas encore de son.";
 }
 $("e-close").onclick = () => { pendingProp = null; $("editor").hidden = true; $("tab-cards").hidden = false; loadCards(); };
@@ -976,7 +982,7 @@ async function recrop(variant) {
   if (!current || current._new) return say($("e-status"), "Enregistre d'abord la carte.", false);
   const t = "?t=" + Date.now(), list = [media(originalPath(current.id, variant)) + t];
   const cur = variant === "normale" ? current.photo_normale : current.photo_textless;
-  if (cur) list.push(media(cur));
+  if (cur && cur !== "none") list.push(media(cur));
   if (variant === "textless") { list.push(media(originalPath(current.id, "normale")) + t); if (current.photo_normale) list.push(media(current.photo_normale)); }
   say($("e-status"), "Chargement de la photo…");
   for (const url of list) {
@@ -995,11 +1001,20 @@ async function removePhoto(variant) {
   try {
     current = await setCardField(current.id, field, null);
     try { await SB.storage.from(CFG.bucket).remove([originalPath(current.id, variant)]); } catch (e) {}
-    showMedia(); say($("e-status"), "Photo retirée : la carte affiche de nouveau l'illustration par défaut.");
+    showMedia(); say($("e-status"), variant === "textless" && current.photo_normale ? "Photo full art retirée : le full art réutilise de nouveau la photo normale." : "Photo retirée : la carte affiche de nouveau l'illustration par défaut.");
   } catch (e) { say($("e-status"), "Erreur : " + e.message, false); }
 }
 $("x-normale").onclick = () => removePhoto("normale");
 $("x-textless").onclick = () => removePhoto("textless");
+// Pas d'illustration en full art : on note « none » à la place de la photo (aucune mise à jour SQL nécessaire)
+$("n-textless").onclick = async () => {
+  if (!current || current._new) return say($("e-status"), "Enregistre d'abord la carte.", false);
+  try {
+    current = await setCardField(current.id, "photo_textless", "none");
+    try { await SB.storage.from(CFG.bucket).remove([originalPath(current.id, "textless")]); } catch (e) {}
+    showMedia(); say($("e-status"), "Le full art et la dorée de cette carte n'auront pas d'illustration. Pour revenir en arrière : « Retirer cette photo » (ou mets une photo full art).");
+  } catch (e) { say($("e-status"), "Erreur : " + e.message, false); }
+};
 $("r-textless").onclick = () => recrop("textless");
 function loadImage(file) {
   return new Promise((res, rej) => { const url = URL.createObjectURL(file); const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = url; });
