@@ -98,13 +98,28 @@ function rareArtSVG(card, copy, u) {
   return `<svg class="rr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
   <filter id="mt${u}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>
-    <feComponentTransfer in="lum" result="h"><feFuncA type="gamma" amplitude="1" exponent=".8" offset="0"/></feComponentTransfer>
-    <feGaussianBlur in="h" stdDeviation="1.8" result="hb"/>
-    <feDiffuseLighting in="hb" surfaceScale="7" diffuseConstant="1.05" lighting-color="#fff" result="diff"><feDistantLight class="rr-dl" azimuth="235" elevation="38"/></feDiffuseLighting>
-    <feSpecularLighting in="hb" surfaceScale="7" specularConstant=".75" specularExponent="28" lighting-color="#fff" result="spec"><fePointLight class="rr-pl" x="170" y="150" z="320"/></feSpecularLighting>
-    <feColorMatrix in="diff" type="matrix" values=".2 0 0 0 0  0 .21 0 0 0  0 0 .25 0 .005  0 0 0 1 0" result="metal"/>
-    <feComposite in="spec" in2="metal" operator="arithmetic" k1="0" k2=".9" k3="1" k4="0" result="lit"/>
-    <feComposite in="lit" in2="SourceGraphic" operator="in"/>
+    <!-- niveaux automatiques : le contraste de chaque photo est étiré (réglé par rareLevels) -->
+    <feComponentTransfer in="lum" result="h"><feFuncA class="rr-lv" type="linear" slope="1.35" intercept="-.15"/></feComponentTransfer>
+    <feGaussianBlur in="h" stdDeviation="2" result="hb"/>
+    <!-- les détails (contours, visages, plis) comptent plus que les grandes zones claires ou sombres -->
+    <feGaussianBlur in="h" stdDeviation="16" result="lo"/>
+    <feComposite in="hb" in2="lo" operator="arithmetic" k1="0" k2="2.2" k3="-1.2" k4="0" result="det"/>
+    <feDiffuseLighting in="det" surfaceScale="5.5" diffuseConstant="1.1" lighting-color="#fff" result="diff"><feDistantLight class="rr-dl" azimuth="235" elevation="40"/></feDiffuseLighting>
+    <feSpecularLighting in="det" surfaceScale="5.5" specularConstant=".8" specularExponent="26" lighting-color="#fff" result="spec"><fePointLight class="rr-pl" x="170" y="150" z="320"/></feSpecularLighting>
+    <!-- teinte de l'acier : un peu de la photo d'origine pour garder les volumes (ombres et lumières) -->
+    <feColorMatrix in="diff" type="matrix" values="0.08 0 0 0 0  0 0.084 0 0 0  0 0 0.100 0 .005  0 0 0 1 0" result="metal0"/>
+    <feColorMatrix in="h" type="matrix" values="0 0 0 0.22 0  0 0 0 0.229 0  0 0 0 0.264 0  0 0 0 0 1" result="tone"/>
+    <feComposite in="metal0" in2="tone" operator="arithmetic" k1="0" k2="1" k3="1" k4="-.06" result="metal"/>
+    <feComposite in="spec" in2="metal" operator="arithmetic" k1="0" k2=".85" k3="1" k4="0" result="lit"/>
+    <!-- les contours sont creusés en sombre, comme des traits de gravure -->
+    <feConvolveMatrix in="hb" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" divisor="1" preserveAlpha="false" result="ed"/>
+    <feColorMatrix in="ed" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.5 0" result="edk"/>
+    <feGaussianBlur in="edk" stdDeviation=".5" result="edb"/>
+    <feComposite in="lit" in2="edb" operator="out" result="cut"/>
+    <feFlood flood-color="#050506" result="blk"/>
+    <feComposite in="blk" in2="edb" operator="in" result="lines"/>
+    <feComposite in="lines" in2="cut" operator="arithmetic" k1="0" k2=".7" k3="1" k4="0" result="eng"/>
+    <feComposite in="eng" in2="SourceGraphic" operator="in"/>
   </filter>
   <filter id="lg${u}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
     <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="l2"/>
@@ -138,6 +153,30 @@ function rareArtSVG(card, copy, u) {
 ${dedicationSVG(card, copy, u)}
 <rect class="rr-sh" x="-${W}" width="${W}" height="${H}" fill="url(#sn${u})"/>
 </svg>`;
+}
+// Niveaux automatiques : on mesure les tons de la photo (2 % les plus sombres, 2 % les plus clairs)
+// et on étire le contraste pour que le relief utilise toute la plage, même sur une photo terne
+const LEVELS = {};
+function rareLevels(el) {
+  const im = el.querySelector("svg.rr image"); if (!im) return;
+  const src = im.getAttribute("href"), fn = el.querySelectorAll(".rr-lv");
+  const apply = lv => fn.forEach(f => { f.setAttribute("slope", lv.s.toFixed(3)); f.setAttribute("intercept", lv.i.toFixed(3)); });
+  if (LEVELS[src]) return LEVELS[src].then ? LEVELS[src].then(apply) : apply(LEVELS[src]);
+  LEVELS[src] = new Promise(res => {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => { try {
+      const c = document.createElement("canvas"); c.width = 80; c.height = 114; const x = c.getContext("2d");
+      x.drawImage(img, 0, 0, 80, 114); const d = x.getImageData(0, 0, 80, 114).data, hist = new Uint32Array(256);
+      for (let k = 0; k < d.length; k += 4) hist[Math.round(.2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2])]++;
+      const n = d.length / 4; let acc = 0, lo = 0, hi = 255;
+      for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc < n * .02) lo = v; if (acc < n * .98) hi = v; }
+      const a = lo / 255, b = Math.max(a + .15, hi / 255), s = 1 / (b - a);
+      res(LEVELS[src] = { s, i: -a * s });
+    } catch (e) { res(LEVELS[src] = { s: 1.35, i: -.15 }); } };
+    img.onerror = () => res(LEVELS[src] = { s: 1.35, i: -.15 });
+    img.src = src;
+  });
+  LEVELS[src].then(apply);
 }
 // Déplace la lumière (px, py entre 0 et 1) et incline légèrement la carte
 function rareLight(el, px, py, tilt = true) {
@@ -189,6 +228,7 @@ function cardEl(card, variant = "normale", lazy = false, copy = null) {
     <div class="numbering"><span>${card.fams ? esc(card.fams) : "23-151"}</span><span class="nr">${card.serie && !card.horsSerie ? `<b class="serie" aria-label="Série ${card.serie}">${card.serie}</b>` : ""}${card.horsSerie ? "Hors-série" : pad(card.num || card.id) + " / " + pad(CARDS.length)}</span></div>
   </div></div><div class="foil" aria-hidden="true"></div>${variant === "doree" || variant === "maitre" ? sparklesHTML() : ""}${variant === "maitre" ? `<div class="maitre-tag">Maître</div>` : ""}`;
   if (pauseIO && variant !== "normale") pauseIO.observe(el);
+  if (rare) rareLevels(el);
   return el;
 }
 function backEl() {
