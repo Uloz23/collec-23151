@@ -136,9 +136,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 La prochaine mise à jour sera la **n° 36**.
 
-## Cartes rarissimes
+## Cartes usinées (nom technique : rarissime)
 
-- Version « rarissime » de n'importe quelle carte (variante `rarissime`), plus rare que la dorée : acier noir gravé, calculé en direct à partir de la photo full art (sinon photo normale, sinon le dessin par défaut), logo de la 23-151 frappé en bas, dédicace à l'encre rouge en Zagot's (pseudo de celui qui l'a tirée, « n° X · jj.mm.aa », trait de plume).
+- Version « usinée » (variante technique `rarissime`) de n'importe quelle carte (variante `rarissime`), plus rare que la dorée : acier noir gravé, calculé en direct à partir de la photo full art (sinon photo normale, sinon le dessin par défaut), logo de la 23-151 frappé en bas, dédicace à l'encre rouge en Zagot's (pseudo de celui qui l'a tirée, « n° X · jj.mm.aa », trait de plume).
 - La place de la dédicace est tirée au hasard à partir de l'identifiant de la carte et du numéro d'exemplaire (même endroit sur tous les téléphones), en évitant le centre haut de l'image.
 - Rendu dans `carte.js` (`rareArtSVG`, `rareLive` pour la lumière qui suit le doigt, `rareWrite` pour la dédicace qui s'écrit).
 - Hors objectif de collection (« variantes sur N »). En duel, même effet que la carte normale.
