@@ -54,21 +54,136 @@ function sparklesHTML() {
   }
   return `<div class="sparkles" aria-hidden="true">${h}</div>`;
 }
+/* ================= Rarissime : acier noir gravé, logo frappé, dédicace ================= */
+// Image de la version pleine carte : photo full art, sinon photo normale, sinon le dessin par défaut
+function fullSrc(card, u) {
+  const ph = photoOf(card), gadz = card.type === "Gadz" && !card.kind;
+  if (ph && ph.noFull) return gadz ? GADZ_DEFAULT.textless : null;
+  if (ph) return ph.textless || ph.normale;
+  return null;
+}
+function artDataUri(card, u) {
+  const svg = ART[card.art](u, card.hue, { bg: card.colors.bg, fg: card.colors.fg }).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+// Hasard « à graine » : le même exemplaire a toujours sa dédicace au même endroit, sur tous les téléphones
+function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const W = 560, H = 800; // repère de l'image (proportions du cadre de la carte)
+function dedicationSVG(card, copy, u) {
+  if (!copy) return "";
+  const d = new Date(copy.at || Date.now()), dd = n => String(n).padStart(2, "0");
+  const l1 = String(copy.by || "?"), l2 = `n° ${copy.num} · ${dd(d.getDate())}.${dd(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`;
+  const rnd = seeded(card.id * 7919 + copy.num * 104729);
+  let best = null;
+  for (let k = 0; k < 60; k++) {
+    const size = 56 + rnd() * 14, cx = 95 + rnd() * 370, cy = 180 + rnd() * 300, rot = -14 + rnd() * 20;
+    const w = Math.max(l1.length * size * .56, l2.length * size * .46 * .55) + 30, h = size * 1.55;
+    const x0 = cx - w / 2, y0 = cy - size * .85;
+    if (x0 < 30 || x0 + w > W - 30 || y0 < 145 || y0 + h > 530) continue;
+    // le sujet est presque toujours au centre, en haut : on n'écrit pas dessus
+    if (Math.pow((cx - 280) / 175, 2) + Math.pow((cy + size * .2 - 290) / 205, 2) < 1) continue;
+    best = { size, cx, cy, rot, w }; break;
+  }
+  if (!best) best = { size: 58, cx: W - 150, cy: 470, rot: -7, w: 230 };
+  const { size, cx, cy, rot, w } = best, s2 = size * .46;
+  const x0 = cx - w / 2 + 12, x1 = cx + w / 2 - 6, y = cy + size * .67 + s2 * .35, ww = x1 - x0;
+  return `<g class="rr-ded" clip-path="url(#rv${u})"><g transform="rotate(${rot.toFixed(1)} ${cx.toFixed(0)} ${cy.toFixed(0)})" filter="url(#ink${u})" fill="#e3212f" stroke="#e3212f" stroke-linejoin="round" font-family="Zagots, Georgia, serif" text-anchor="middle">
+    <text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" font-size="${size.toFixed(1)}" stroke-width="1.3">${esc(l1)}</text>
+    <text x="${cx.toFixed(1)}" y="${(cy + size * .67).toFixed(1)}" font-size="${s2.toFixed(1)}" stroke-width="1" letter-spacing="1">${esc(l2)}</text>
+    <path stroke-width=".8" d="M${x0.toFixed(1)},${(y + 3).toFixed(1)} C${(x0 + ww * .35).toFixed(1)},${(y + 11).toFixed(1)} ${(x0 + ww * .7).toFixed(1)},${y.toFixed(1)} ${x1.toFixed(1)},${(y - 10).toFixed(1)} C${(x0 + ww * .7).toFixed(1)},${(y + 6).toFixed(1)} ${(x0 + ww * .35).toFixed(1)},${(y + 18).toFixed(1)} ${x0.toFixed(1)},${(y + 3).toFixed(1)} Z"/>
+  </g></g>`;
+}
+function rareArtSVG(card, copy, u) {
+  const src = fullSrc(card, u) || artDataUri(card, u);
+  return `<svg class="rr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+  <filter id="mt${u}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>
+    <feComponentTransfer in="lum" result="h"><feFuncA type="gamma" amplitude="1" exponent=".8" offset="0"/></feComponentTransfer>
+    <feGaussianBlur in="h" stdDeviation="1.8" result="hb"/>
+    <feDiffuseLighting in="hb" surfaceScale="7" diffuseConstant="1.05" lighting-color="#fff" result="diff"><feDistantLight class="rr-dl" azimuth="235" elevation="38"/></feDiffuseLighting>
+    <feSpecularLighting in="hb" surfaceScale="7" specularConstant=".75" specularExponent="28" lighting-color="#fff" result="spec"><fePointLight class="rr-pl" x="170" y="150" z="320"/></feSpecularLighting>
+    <feColorMatrix in="diff" type="matrix" values=".2 0 0 0 0  0 .21 0 0 0  0 0 .25 0 .005  0 0 0 1 0" result="metal"/>
+    <feComposite in="spec" in2="metal" operator="arithmetic" k1="0" k2=".9" k3="1" k4="0" result="lit"/>
+    <feComposite in="lit" in2="SourceGraphic" operator="in"/>
+  </filter>
+  <filter id="lg${u}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="l2"/>
+    <feComposite in="l2" in2="SourceAlpha" operator="in" result="h1"/>
+    <feComponentTransfer in="h1" result="h2"><feFuncA type="linear" slope="1.1" intercept=".12"/></feComponentTransfer>
+    <feComposite in="h2" in2="SourceAlpha" operator="in" result="h3"/>
+    <feGaussianBlur in="h3" stdDeviation="1.4" result="b"/>
+    <feDiffuseLighting in="b" surfaceScale="4" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight class="rr-dl" azimuth="235" elevation="38"/></feDiffuseLighting>
+    <feSpecularLighting in="b" surfaceScale="4" specularConstant="1.2" specularExponent="22" lighting-color="#fff" result="sp"><fePointLight class="rr-pl" x="170" y="150" z="250"/></feSpecularLighting>
+    <feColorMatrix in="d" type="matrix" values=".32 0 0 0 0  0 .34 0 0 0  0 0 .4 0 0  0 0 0 1 0" result="m"/>
+    <feComposite in="sp" in2="m" operator="arithmetic" k1="0" k2=".8" k3="1" k4="0" result="l"/>
+    <feComposite in="l" in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="ink${u}" x="-15%" y="-40%" width="130%" height="180%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="o"/>
+    <feGaussianBlur in="o" stdDeviation="1.6" result="ob"/>
+    <feColorMatrix in="ob" type="matrix" values="0 0 0 0 .02  0 0 0 0 .01  0 0 0 0 .02  0 0 0 .85 0" result="sh"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .45 0" result="halo"/>
+    <feMerge><feMergeNode in="sh"/><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <radialGradient id="vg${u}" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+  <radialGradient id="pd${u}" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#050506" stop-opacity=".9"/><stop offset="1" stop-color="#050506" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sn${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="rv${u}"><rect class="rr-rv" x="0" y="0" width="${W}" height="${H}"/></clipPath>
+</defs>
+<image href="${esc(src)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" filter="url(#mt${u})"/>
+<rect width="${W}" height="${H}" fill="url(#vg${u})"/>
+<ellipse cx="280" cy="596" rx="140" ry="68" fill="url(#pd${u})"/>
+<image href="assets/logo-fams.png" x="185" y="548" width="190" height="97" filter="url(#lg${u})"/>
+${dedicationSVG(card, copy, u)}
+<rect class="rr-sh" x="-${W}" width="${W}" height="${H}" fill="url(#sn${u})"/>
+</svg>`;
+}
+// Déplace la lumière (px, py entre 0 et 1) et incline légèrement la carte
+function rareLight(el, px, py, tilt = true) {
+  const az = String(180 + Math.atan2(py - .5, px - .5) * 180 / Math.PI);
+  el.querySelectorAll(".rr-pl").forEach(l => { l.setAttribute("x", px * W); l.setAttribute("y", py * H); });
+  el.querySelectorAll(".rr-dl").forEach(l => l.setAttribute("azimuth", az));
+  const sh = el.querySelector(".rr-sh"); if (sh) sh.setAttribute("x", String((px - .5) * 820 - W / 2));
+  if (tilt) { el.style.setProperty("--rry", ((px - .5) * 16).toFixed(1) + "deg"); el.style.setProperty("--rrx", ((.5 - py) * 16).toFixed(1) + "deg"); }
+}
+// La lumière tourne doucement toute seule (carte agrandie), et suit le doigt quand on la touche
+function rareLive(el, tilt = true) {
+  if (!el.classList.contains("v-rarissime") || el._rrLive) return;
+  el._rrLive = true; let t = Math.random() * 6, touching = false;
+  el.addEventListener("pointermove", e => { const r = el.getBoundingClientRect(); touching = true; el.classList.add("rr-touch");
+    rareLight(el, Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1), Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1), tilt); });
+  const off = () => { touching = false; el.classList.remove("rr-touch"); el.style.setProperty("--rrx", "0deg"); el.style.setProperty("--rry", "0deg"); };
+  el.addEventListener("pointerleave", off); el.addEventListener("pointercancel", off); el.addEventListener("pointerup", off);
+  (function loop() { if (!el.isConnected) { el._rrLive = false; return; } if (!touching) { t += .012; rareLight(el, .5 + Math.cos(t) * .38, .42 + Math.sin(t) * .3, false); } requestAnimationFrame(loop); })();
+}
+// La dédicace s'écrit de gauche à droite
+function rareWrite(el, delay = 0) {
+  const g = el.querySelector(".rr-ded"), rv = el.querySelector(".rr-rv"); if (!g || !rv) return;
+  rv.setAttribute("width", "0");
+  setTimeout(() => {
+    const t0 = performance.now(), D = 1500;
+    (function step(t) { const k = Math.min(1, (t - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      rv.setAttribute("width", String(W * e)); if (k < 1) requestAnimationFrame(step); })(t0);
+  }, delay);
+}
+
 // Taille du nom selon sa longueur : au-delà de 22 caractères, il passe sur deux lignes
 // « // » dans le nom force le retour à la ligne à cet endroit
 const nameSize = n => { const parts = n.split("//"); if (parts.length > 1) { const m = Math.max(...parts.map(x => x.trim().length)); return m > 26 ? " long2 xl" : " long2"; } return n.length > 40 ? " long2 xl" : n.length > 22 ? " long2" : n.length > 15 ? " long" : ""; };
 const nameHTML = n => n.replace(/[\u00a0\u202f]/g, " ").split("//").map(x => esc(x.trim())).join("<br>");
 // Les animations des cartes hors de l'écran sont mises en pause (album long, grand écran)
 const pauseIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("pause", !e.isIntersecting)), { rootMargin: "150px" }) : null;
-function cardEl(card, variant = "normale", lazy = false) {
+function cardEl(card, variant = "normale", lazy = false, copy = null) {
   const el = document.createElement("div");
   // Les dorées sont aussi en pleine carte (mise en page textless + cadre or)
-  const full = variant === "textless" || variant === "doree" || variant === "maitre";
-  el.className = `card r-${card.rarity} v-${variant}${variant === "doree" || variant === "maitre" ? " v-textless" : ""}${card.horsSerie ? " hors-serie" : ""}`;
+  const rare = variant === "rarissime";
+  const full = variant === "textless" || variant === "doree" || variant === "maitre" || rare;
+  el.className = `card r-${card.rarity} v-${variant}${variant === "doree" || variant === "maitre" || rare ? " v-textless" : ""}${card.horsSerie ? " hors-serie" : ""}`;
   const u = ++uidc;
   el.innerHTML = `<div class="card-in"><div class="frame">
     <div class="bar top"><span class="name${nameSize(card.nameRaw || card.name)}">${nameHTML(card.nameRaw || card.name)}</span></div>
-    <div class="art">${variant === "maitre" && card.maitreImg ? `<img src="${esc(card.maitreImg)}" alt="" decoding="async">` : photoOf(card) && !(full && photoOf(card).noFull && !(card.type === "Gadz" && !card.kind)) ? `<img src="${full && photoOf(card).noFull ? GADZ_DEFAULT.textless : full && photoOf(card).textless ? photoOf(card).textless : photoOf(card).normale}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async">` : ART[card.art](u, card.hue, { bg: card.colors.bg, fg: card.colors.fg })}</div>
+    <div class="art">${rare ? rareArtSVG(card, copy, u) : variant === "maitre" && card.maitreImg ? `<img src="${esc(card.maitreImg)}" alt="" decoding="async">` : photoOf(card) && !(full && photoOf(card).noFull && !(card.type === "Gadz" && !card.kind)) ? `<img src="${full && photoOf(card).noFull ? GADZ_DEFAULT.textless : full && photoOf(card).textless ? photoOf(card).textless : photoOf(card).normale}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async">` : ART[card.art](u, card.hue, { bg: card.colors.bg, fg: card.colors.fg })}</div>
     <div class="bar mid"><span class="type">${hasAudio(card) ? "♪ " : ""}${card.kind ? esc(card.type) + " – " + esc(card.kind) : esc(card.type) + (card.sub ? " · " + esc(card.sub) : "")}</span><span class="rarity rl-${card.rarity}" role="img" aria-label="${RLABEL[card.rarity]}"></span></div>
     ${textboxHTML(card)}
     <div class="numbering"><span>${card.fams ? esc(card.fams) : "23-151"}</span><span class="nr">${card.serie && !card.horsSerie ? `<b class="serie" aria-label="Série ${card.serie}">${card.serie}</b>` : ""}${card.horsSerie ? "Hors-série" : pad(card.num || card.id) + " / " + pad(CARDS.length)}</span></div>
@@ -83,5 +198,5 @@ function backEl() {
   return el;
 }
 
-return { shade, ART, esc, pad, pOf, textSize, textboxHTML, GADZ_DEFAULT, photoOf, sparklesHTML, cardEl, backEl, get uidc() { return uidc; } };
+return { shade, ART, esc, pad, pOf, textSize, textboxHTML, GADZ_DEFAULT, photoOf, sparklesHTML, cardEl, backEl, rareLight, rareLive, rareWrite, get uidc() { return uidc; } };
 };

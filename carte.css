@@ -131,3 +131,15 @@
 .maitre-tag { position: absolute; z-index: 6; top: 15cqw; right: -1cqw; padding: .9cqw 3.2cqw .9cqw 3.6cqw; font: 700 3.4cqw/1 var(--f-label, sans-serif); letter-spacing: .18em; text-transform: uppercase;
   color: #2a1606; background: linear-gradient(#ffe9a8, #f3a234 60%, #c2551f); border-radius: 1.6cqw 0 0 1.6cqw; box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.5), 0 0 3cqw rgba(255,150,50,.6); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .v-maitre .card-in::after { animation: none; } }
+
+/* Rarissime : acier noir gravé (le relief est calculé à partir de la photo), logo frappé, dédicace à l'encre rouge */
+.v-rarissime { --c-edge: #7d838d; --c-bar1: #e4e7ec; --c-bar2: #8e949d; --c-num: #d9dde3;
+  box-shadow: 0 10px 24px -10px rgba(0,0,0,.9), 0 0 0 .5cqw #3c4048, 0 0 6cqw -1cqw rgba(150,160,190,.45);
+  transform: perspective(900px) rotateX(var(--rrx, 0deg)) rotateY(var(--rry, 0deg)); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+.v-rarissime.rr-touch { transition: transform .06s linear; touch-action: none; }
+.v-rarissime .card-in { background: linear-gradient(160deg, #6e737c, #16181c 40%, #4a4e56 70%, #0d0e10); }
+.v-rarissime .frame { background: #0b0c0e; border-color: #8a9099; box-shadow: inset 0 0 4cqw rgba(0,0,0,.8); }
+.v-rarissime .art { background: #0b0c0e; }
+.v-rarissime .art::after { background: linear-gradient(rgba(5,5,6,.45), transparent 20%, transparent 78%, rgba(5,5,6,.75)); }
+.v-rarissime .art svg.rr { width: 100%; height: 100%; }
+.v-rarissime .bar { background: linear-gradient(180deg, var(--c-bar1), var(--c-bar2)); box-shadow: inset 0 -.5cqw 0 rgba(0,0,0,.25), 0 .4cqw 1.2cqw rgba(0,0,0,.6); }

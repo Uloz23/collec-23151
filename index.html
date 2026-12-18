@@ -140,6 +140,7 @@ button { font: inherit; color: inherit; }
 .badges { flex-wrap: wrap; justify-content: flex-end; max-width: 92%; }
 .badge.b-bri { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); background: linear-gradient(115deg, #ff4fa3, #ffb23f, #3ef08f, #3fc8ff, #c46bff); }
 .badge.b-fa { color: #f6efdc; background: #1d1414; box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1.5px #c9a24e; letter-spacing: .04em; }
+.badge.b-rare { color: #ff5a64; background: linear-gradient(160deg, #6e737c, #16181c 55%, #3c4048); box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1.5px #8a9099; }
 .badge.b-gold { color: #3a2506; background: linear-gradient(160deg, #fff1c2, #e3b54c 55%, #b98a2c); }
 .lack-tag.soft { background: #cfe9d9; }
 .tb-grid .lack-tag { bottom: -6px; font-size: 10px; padding: 3px 6px; }
@@ -152,7 +153,7 @@ button { font: inherit; color: inherit; }
 .legend .rarity { width: 40px; }
 
 </style>
-<link rel="stylesheet" href="carte.css?v=7">
+<link rel="stylesheet" href="carte.css?v=8">
 <style>
 /* ---------- Booster (paquet) ---------- */
 .pack { container-type: inline-size; position: relative; width: min(60vw, 250px); aspect-ratio: 63 / 100; cursor: pointer; border: 0; padding: 0; background: none; }
@@ -765,7 +766,7 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
   add(`écran ${screen.width}×${screen.height} ×${devicePixelRatio} · ${navigator.userAgent.match(/(OPR|Edg|Chrome|Firefox)\/[\d.]+/g)?.join(" ") || ""}`);
 })();
 </script>
-<script src="carte.js?v=10"></script>
+<script src="carte.js?v=11"></script>
 <script>
 (() => {
 /* ================= Données : tout vient de la base Supabase ================= */
@@ -783,8 +784,8 @@ const RORDER = ["commune", "peu-commune", "rare", "mythique"];
 // Les Gadz ont leur propre niveau, hors classement : tous à égalité
 const RLABEL = { "gadz": "Gadz", "commune": "Commune", "peu-commune": "Peu commune", "rare": "Rare", "mythique": "Mythique" };
 const RANK = { "commune": 0, "peu-commune": 1, "gadz": 1, "rare": 2, "mythique": 3 };
-const VORDER = ["normale", "brillante", "textless", "doree"];
-const VLABEL = { normale: "Normale", brillante: "Brillante", textless: "Full art", doree: "Dorée", maitre: "Maître" };
+const VORDER = ["normale", "brillante", "textless", "doree", "rarissime"];
+const VLABEL = { normale: "Normale", brillante: "Brillante", textless: "Full art", doree: "Dorée", rarissime: "Rarissime", maitre: "Maître" };
 const score = p => RANK[p.card.rarity] * 10 + (p.card.rarity === "gadz" ? 5 : 0) + VORDER.indexOf(p.variant) * 12;
 
 const media = path => !path ? null : /^(https?|data|blob):/.test(path) ? path : `${CFG.url}/storage/v1/object/public/${CFG.bucket}/${path}`;
@@ -910,8 +911,18 @@ async function refreshState(auto) {
 
 /* ================= Rendu ================= */
 // Le dessin des cartes est partagé avec le jeu (carte.js / carte.css)
-const { shade, ART, esc, pad, pOf, textSize, textboxHTML, GADZ_DEFAULT, photoOf, sparklesHTML, cardEl, backEl } = window.CarteRendu({ total: () => CARDS.length, hasAudio: c => hasAudio(c), RLABEL });
+const { shade, ART, esc, pad, pOf, textSize, textboxHTML, GADZ_DEFAULT, photoOf, sparklesHTML, cardEl: cardEl0, backEl, rareLive, rareWrite, rareLight } = window.CarteRendu({ total: () => CARDS.length, hasAudio: c => hasAudio(c), RLABEL });
 const $ = id => document.getElementById(id);
+/* ---------- Rarissimes : les exemplaires (dédicace : qui l'a tirée, n° de tirage, date) ---------- */
+let RARE = [];
+async function loadRare() { try { RARE = await rpc("rare_list", {}) || []; } catch (e) { RARE = []; } }
+// L'exemplaire à montrer : celui du joueur regardé (le plus petit numéro), sinon le premier existant
+function copyFor(cardId, owner) {
+  const who = owner || (peek ? peek.pseudo : state.pseudo);
+  const all = RARE.filter(x => x.card_id === cardId);
+  return all.find(x => x.owner === who) || all[0] || null;
+}
+const cardEl = (card, v, lazy, copy) => cardEl0(card, v, lazy, v === "rarissime" ? (copy || copyFor(card.id)) : null);
 
 
 let filter = "Tous";   // type
@@ -946,7 +957,7 @@ function renderFilters() {
     [[null, "Toutes"], ...RARITY_ORDER.filter(r => byT.some(c => c.rarity === r)).map(r => [r, `${RLABEL[r]} ${count(byT.filter(c => c.rarity === r))}`])],
     v => { rfilter = v; });
   menu("Version", vfilter,
-    [[null, "Toutes"], ...[["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ...(CARDS.some(c => c.maitreImg) ? [["maitre", "Maître"]] : [])].map(([v, l]) => [v, `${l} ${base.filter(c => OWN()[c.id + ":" + v]).length}`])],
+    [[null, "Toutes"], ...[["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ["rarissime", "Rarissime"], ...(CARDS.some(c => c.maitreImg) ? [["maitre", "Maître"]] : [])].map(([v, l]) => [v, `${l} ${base.filter(c => OWN()[c.id + ":" + v]).length}`])],
     v => { vfilter = v; });
   if (filter !== "Tous" || rfilter || vfilter || sfilter) {
     const r = document.createElement("button"); r.type = "button"; r.className = "reset"; r.textContent = "✕ Tout afficher";
@@ -985,7 +996,7 @@ function renderAlbum() {
       const b = document.createElement("div"); b.className = "badges";
       // Une pastille par variante possédée (avec le nombre), puis le total
       const o = OWN(), tot = ownedCount(card.id);
-      [["brillante", "b-bri", "✦"], ["textless", "b-fa", "FA"], ["doree", "b-gold", "★"], ["maitre", "b-maitre", "♛"]].forEach(([v, cls, ico]) => {
+      [["brillante", "b-bri", "✦"], ["textless", "b-fa", "FA"], ["doree", "b-gold", "★"], ["rarissime", "b-rare", "◆"], ["maitre", "b-maitre", "♛"]].forEach(([v, cls, ico]) => {
         const k = o[card.id + ":" + v] || 0;
         if (k) b.innerHTML += `<span class="badge ${cls}" title="${VLABEL[v]}">${ico} ${k}</span>`;
       });
@@ -1015,7 +1026,7 @@ function renderAlbum() {
 }
 function renderProgress() {
   const have = CARDS.filter(c => ownedCount(c.id) > 0).length;
-  const vars = CARDS.reduce((s, c) => s + ownedVariants(c.id).filter(v => v !== "normale").length, 0);
+  const vars = CARDS.reduce((s, c) => s + ownedVariants(c.id).filter(v => v !== "normale" && v !== "rarissime").length, 0); // la rarissime est un bonus, hors objectif
   $("prog-cards").textContent = `${have} / ${CARDS.length} cartes`;
   $("prog-var").textContent = `${vars} variante${vars > 1 ? "s" : ""} sur ${CARDS.length * 3}`;
   $("prog-bar").style.width = (have / CARDS.length * 100) + "%";
@@ -1059,7 +1070,7 @@ function renderAll() { renderInstall(); renderFreeGift(); if (TOKEN && $("fg-who
 // L'album (des dizaines de cartes) n'est redessiné que si la collection a changé : redessiner pour rien faisait ramer la page
 let albumKey = "";
 function renderAlbumIfChanged() {
-  const k = JSON.stringify([peek ? peek.pseudo || 1 : 0, CARDS.length, state.owned]);
+  const k = JSON.stringify([peek ? peek.pseudo || 1 : 0, CARDS.length, state.owned, RARE.length]);
   if (k === albumKey && $("album").childElementCount) return;
   albumKey = k; renderFilters(); renderAlbum();
 }
@@ -1223,7 +1234,8 @@ async function startOpening() {
   try { res = await rpc("open_booster", { p_token: TOKEN }); }
   catch (e) { opening = false; toast(errText(e)); refreshState(); return; }
   opening = false; perfMark("réponse du serveur (attente, pas un blocage)", t); t = performance.now();
-  const pulls = res.pulls.map(p => ({ card: CARDS.find(c => c.id === p.card_id), variant: p.variant, newCard: p.new_card, newVariant: p.new_variant })).filter(p => p.card);
+  const pulls = res.pulls.map(p => ({ card: CARDS.find(c => c.id === p.card_id), variant: p.variant, newCard: p.new_card, newVariant: p.new_variant, copy: p.copy || null })).filter(p => p.card);
+  if (pulls.some(p => p.variant === "rarissime")) loadRare();
   pulls.sort((a, b) => score(a) - score(b));
   applyState(res.state);
   session = { pulls, i: -1, phase: "pack", god: !!res.god, msg: res.god_msg || "" };
@@ -1321,7 +1333,7 @@ $("ov-stage").addEventListener("pointercancel", e => endCut(e, true));
 function tearPack(dir = 1) {
   if (!session || session.phase !== "pack") return;
   // Booster spécial (textless ou dorée dedans) : il tourbillonne et s'illumine avant de s'ouvrir
-  const special = session.pulls.some(p => p.variant === "doree") ? "gold" : session.pulls.some(p => p.variant === "textless") ? "tl" : null;
+  const special = session.pulls.some(p => p.variant === "doree" || p.variant === "rarissime") ? "gold" : session.pulls.some(p => p.variant === "textless") ? "tl" : null;
   if (special && !session.spun) {
     session.spun = true; session.phase = "spinning";
     const pk0 = $("ov-stage").querySelector(".pack");
@@ -1382,7 +1394,7 @@ function dealNext() {
   d.className = "deal" + (r === 3 ? " g-mythique" : r === 2 ? " g-rare" : "");
   const f = document.createElement("div"); f.className = "flip";
   const back = document.createElement("div"); back.className = "face back"; back.appendChild(backEl());
-  const front = document.createElement("div"); front.className = "face front"; front.appendChild(cardEl(p.card, p.variant));
+  const front = document.createElement("div"); front.className = "face front"; front.appendChild(cardEl(p.card, p.variant, false, p.copy));
   f.append(back, front);
   const burst = document.createElement("div"); burst.className = "burst";
   d.append(burst, f);
@@ -1395,7 +1407,8 @@ function reveal(d) {
   d.querySelector(".flip").classList.add("flipped"); d.classList.add("shown");
   sfx.flip();
   if (r >= 2) { d.querySelector(".burst").classList.add("go"); buzz(r === 3 ? [60, 60, 120] : 60); }
-  const epic = p.variant === "doree";
+  const epic = p.variant === "doree" || p.variant === "rarissime";
+  if (p.variant === "rarissime") { const el = d.querySelector(".card.v-rarissime"); if (el) { rareLive(el); rareWrite(el, 650); } }
   if (epic) { d.querySelector(".burst").classList.add("go"); buzz([100, 60, 100, 60, 300]); }
   setTimeout(() => {
     if (epic) return sfx.epic();
@@ -1422,7 +1435,7 @@ function showSummary() {
   const g = document.createElement("div"); g.className = "summary";
   session.pulls.forEach((p, i) => {
     const it = document.createElement("div"); it.className = "sum-item"; it.style.animationDelay = (i * 70) + "ms";
-    it.appendChild(cardEl(p.card, p.variant));
+    it.appendChild(cardEl(p.card, p.variant, false, p.copy));
     const label = p.newCard ? "Nouvelle" : p.newVariant ? VLABEL[p.variant] : "";
     if (label) { const t = document.createElement("span"); t.className = "badge tag" + (p.newVariant && !p.newCard ? " var" : ""); t.textContent = label; it.appendChild(t); }
     g.appendChild(it);
@@ -1441,7 +1454,9 @@ function showSummary() {
   box.append(g, act);
   st.appendChild(box);
   const nNew = session.pulls.filter(p => p.newCard).length;
-  setHint(nNew ? `${nNew} nouvelle${nNew > 1 ? "s" : ""} carte${nNew > 1 ? "s" : ""} dans ta collec'` : "Que des doublons cette fois, ils comptent quand même", nNew ? "big" : "");
+  const rr = session.pulls.find(p => p.variant === "rarissime");
+  if (rr) setHint(`◆ Une rarissime ! ${rr.card.name}${rr.copy ? `, exemplaire n° ${rr.copy.num}` : ""}`, "big mythic");
+  else setHint(nNew ? `${nNew} nouvelle${nNew > 1 ? "s" : ""} carte${nNew > 1 ? "s" : ""} dans ta collec'` : "Que des doublons cette fois, ils comptent quand même", nNew ? "big" : "");
 }
 function closeOpening() {
   stopCardAudio();
@@ -1470,6 +1485,7 @@ function openViewer(card, variant) {
 function renderViewer() {
   const { card, variant } = viewing, holder = $("v-card");
   holder.innerHTML = ""; holder.appendChild(cardEl(card, variant));
+  const rr = holder.querySelector(".card.v-rarissime"); if (rr) { rareLive(rr, false); rareWrite(rr, 200); }
   $("v-num").textContent = card.horsSerie ? "Hors-série" : `${pad(card.num)} / ${pad(CARDS.length)} · ${RLABEL[card.rarity]}`;
   const tabs = $("v-tabs"); tabs.innerHTML = "";
   [...VORDER, ...(card.maitreImg ? ["maitre"] : [])].forEach(v => {
@@ -1486,6 +1502,11 @@ function renderViewer() {
   $("v-owned").textContent = peek
     ? `${peek.pseudo} l'a ${total} fois · ${!mineN ? "tu ne l'as pas encore !" : !mineV ? `tu l'as, mais pas en ${VLABEL[variant].toLowerCase()}` : `tu l'as aussi (×${mineN})`}`
     : `Possédée ${total} fois · incline la carte pour voir le reflet`;
+  if (variant === "rarissime") {
+    const mine = RARE.filter(x => x.card_id === card.id && x.owner === (peek ? peek.pseudo : state.pseudo)).sort((a, b) => a.num - b.num);
+    const d = x => new Date(x.at).toLocaleDateString("fr-FR");
+    if (mine.length) $("v-owned").textContent = mine.map(x => `Rarissime n° ${x.num}, tirée par ${x.by} le ${d(x)}`).join(" · ");
+  }
   $("v-audio").hidden = !hasAudio(card);
   $("v-trade").hidden = !peek || state.isTest || variant === "maitre" || card.horsSerie;
   const manque = !peek && !state.isTest && ownedCount(card.id, state.owned) > 0 ? VORDER.filter(v => !(state.owned[card.id + ":" + v] > 0)) : [];
@@ -1682,6 +1703,9 @@ const cardById = id => CARDS.find(c => c.id === id);
 const VSHORT = { normale: "normale", brillante: "brillante", textless: "full art", doree: "dorée" };
 const seenTrades = () => { try { return JSON.parse(localStorage.getItem("collec23151-trades-vus") || "[]"); } catch (e) { return []; } };
 async function refreshTrades() {
+  // les exemplaires rarissimes peuvent changer de main lors d'un échange
+  const o0 = JSON.stringify(RARE);
+  loadRare().then(() => { if (JSON.stringify(RARE) !== o0 && TOKEN) { albumKey = ""; renderAlbumIfChanged(); } });
   if (!TOKEN || state.isTest) { trades = []; renderTrades(); return; }
   try {
     trades = await rpc("trade_list", { p_token: TOKEN });
@@ -2229,8 +2253,8 @@ if (/[?&]apercu/.test(location.search)) {
     const card = mapCard(e.data.card); card.num = e.data.num || card.id;
     CARDS = Array.from({ length: e.data.total || 1 }, () => card);
     box.innerHTML = "";
-    [["normale", "Normale"], ["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"]].forEach(([v, l]) => {
-      const f = document.createElement("figure"); f.appendChild(cardEl(card, v));
+    [["normale", "Normale"], ["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ["rarissime", "Rarissime"]].forEach(([v, l]) => {
+      const f = document.createElement("figure"); f.appendChild(cardEl(card, v, false, v === "rarissime" ? { num: 1, by: "Uloz²", at: new Date().toISOString() } : null));
       const c = document.createElement("figcaption"); c.textContent = l; f.appendChild(c); box.appendChild(f);
     });
     parent.postMessage({ type: "apercu-taille", h: box.offsetHeight + 26 }, location.origin);
@@ -2248,7 +2272,7 @@ setMode(/[?&]compte=ancien/.test(location.search) ? "old" : "new");
   catch (e) { $("login-sub").textContent = "Impossible de charger les cartes. Vérifie ta connexion et recharge la page."; return; }
   renderAll();
   if (TOKEN) {
-    try { applyState(await rpc("me", { p_token: TOKEN })); hideLogin(); renderAll(); refreshTrades(); pushSync(); loadGames(); if (!$("page-jeux").hidden) renderGames(); checkGuestImport(); }
+    try { applyState(await rpc("me", { p_token: TOKEN })); await loadRare(); hideLogin(); renderAll(); refreshTrades(); pushSync(); loadGames(); if (!$("page-jeux").hidden) renderGames(); checkGuestImport(); }
     catch (e) { if (TOKEN) { $("login-sub").textContent = "Problème de connexion. Recharge la page."; return; } }
   } else showLogin();
   setInterval(renderReserve, 1000);

@@ -354,13 +354,15 @@ td.num { font-variant-numeric: tabular-nums; }
         <label for="s-wstart">Début du week-end<input id="s-wstart" type="datetime-local"></label>
         <label for="s-wend">Fin du week-end<input id="s-wend" type="datetime-local"></label>
         <label for="s-god">God pack : 1 booster sur<input id="s-god" type="number" min="1"></label>
+        <label for="s-rare">Rarissime : 1 booster sur <small id="s-rare-cmp"></small><input id="s-rare" type="number" min="1"></label>
+        <label for="s-rlock">Rarissime : la même carte bloquée pendant (jours)<input id="s-rlock" type="number" min="0" max="365"></label>
         <label for="s-welcome">Boosters de bienvenue<input id="s-welcome" type="number" min="0" max="10"></label>
         <label for="s-fgw">Cadeau entre joueurs : 1 toutes les (min), pendant le week-end<input id="s-fgw" type="number" min="1"></label>
         <label for="s-fgo">Cadeau entre joueurs : 1 toutes les (min), hors week-end<input id="s-fgo" type="number" min="1"></label>
       </div>
       <label class="check"><input type="checkbox" id="s-sany"> Dorées et full art : la carte est tirée parmi toutes les cartes, sans distinction de rareté (mise à jour n° 33)</label>
       <label class="check"><input type="checkbox" id="s-tsame"> Échanges : même version obligatoire (normale contre normale, dorée contre dorée…)</label>
-      <label class="check"><input type="checkbox" id="s-tfree"> Échanges : les dorées et les full art s'échangent entre elles quelle que soit la rareté</label>
+      <label class="check"><input type="checkbox" id="s-tfree"> Échanges : les dorées, les full art et les rarissimes s'échangent entre elles quelle que soit la rareté</label>
       <label class="check"><input type="checkbox" id="s-fgon"> Les joueurs peuvent s'offrir des boosters gratuits (1440 min = 1 par jour)</label>
       <details><summary class="muted">Réglages avancés (probabilités, en JSON)</summary><textarea id="s-json" rows="14" style="font-family:ui-monospace,monospace;font-size:13px"></textarea></details>
       <div class="row"><button class="btn primary" id="s-save" type="button">Enregistrer les réglages</button></div>
@@ -594,7 +596,7 @@ $("pr-list").addEventListener("click", async e => {
 
 /* ---------- Bilan : échanges et boosters ---------- */
 const RAR = { gadz: "Gadz", commune: "Commune", "peu-commune": "Peu commune", rare: "Rare", mythique: "Mythique" };
-const VAR = { normale: "Normale", brillante: "Brillante", textless: "Full art", doree: "Dorée" };
+const VAR = { normale: "Normale", brillante: "Brillante", textless: "Full art", doree: "Dorée", rarissime: "Rarissime" };
 const STAT = { acceptee: "Acceptés", attente: "En attente", refusee: "Refusés", annulee: "Annulés", expiree: "Expirés", impossible: "Impossibles", modifiee: "Modifiés" };
 const tile = (n, l) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`;
 const tbl = (head, rows, empty) => rows.length
@@ -640,8 +642,8 @@ async function loadStats2() {
   const { data: d, error } = await SB.rpc("admin_stats_joueurs");
   if (error) { box.innerHTML = `<p class="status bad">Erreur : ${esc(error.message)}${error.message.includes("admin_stats_joueurs") ? " (as-tu installé la mise à jour n° 11 ?)" : ""}</p>`; return; }
   const v = d.variantes || {}, e = d.echanges || {}, n = x => x || 0;
-  const VL = { doree: "Dorées", textless: "Full art", brillante: "Brillantes" };
-  const tiles = [["Joueurs", d.joueurs], ["Boosters ouverts", d.boosters], ["God packs", d.god_packs], ["Dorées", n(v.doree)], ["Full art", n(v.textless)], ["Brillantes", n(v.brillante)],
+  const VL = { rarissime: "Rarissimes", doree: "Dorées", textless: "Full art", brillante: "Brillantes" };
+  const tiles = [["Joueurs", d.joueurs], ["Boosters ouverts", d.boosters], ["God packs", d.god_packs], ["Rarissimes", n(v.rarissime)], ["Dorées", n(v.doree)], ["Full art", n(v.textless)], ["Brillantes", n(v.brillante)],
     ["Échanges faits", n(e.acceptee)], ["En attente", n(e.attente)], ["Refusés", n(e.refusee)], ["Expirés / annulés", n(e.expiree) + n(e.annulee) + n(e.impossible)]];
   const hours = d.par_heure || [], max = Math.max(1, ...hours.map(h => h.boosters));
   const hh = iso => { const t = new Date(iso); return `${t.getHours()}h`; };
@@ -669,7 +671,7 @@ async function loadGodPacks() {
   const { data, error } = await SB.rpc("admin_god_packs");
   if (error) { box.innerHTML = `<p class="muted">${/admin_god_packs/.test(error.message) ? "Installe la mise à jour n° 27 pour voir le détail des god packs." : "Erreur : " + esc(error.message)}</p>`; return; }
   if (!data.length) { box.innerHTML = `<p class="muted">Aucun god pack pour l'instant.</p>`; return; }
-  const VI = { doree: "★ dorée", textless: "FA", brillante: "✦", normale: "" };
+  const VI = { rarissime: "◆ rarissime", doree: "★ dorée", textless: "FA", brillante: "✦", normale: "" };
   const OR = { offert: `<span class="gp-tag gp-off">offert</span>`, hasard: `<span class="gp-tag gp-luck">chance</span>` };
   box.innerHTML = `<div class="scroll"><table><thead><tr><th>Quand</th><th>Joueur</th><th>Origine</th><th>Contenu</th></tr></thead><tbody>${data.map(g => `<tr>
     <td class="muted" style="white-space:nowrap">${new Date(g.quand).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
@@ -1122,6 +1124,10 @@ async function loadSettings() {
   $("s-cap").value = settings.cap; $("s-period").value = settings.period_min; $("s-wperiod").value = settings.weekend_period_min;
   $("s-wstart").value = toLocal(settings.weekend_start); $("s-wend").value = toLocal(settings.weekend_end);
   $("s-god").value = Math.round(1 / settings.god_rate); $("s-welcome").value = settings.welcome_gifts;
+  $("s-rare").value = Math.round(1 / (settings.rare_rate || 1 / 300)); $("s-rlock").value = settings.rare_lock_days ?? 30;
+  // pour comparer : la chance d'avoir au moins une dorée dans un booster (approximative)
+  { const d = +(settings.variants && settings.variants.doree) || 0, n = Array.isArray(settings.slots) ? settings.slots.length : 5, pb = 1 - Math.pow(1 - d, n);
+    $("s-rare-cmp").textContent = pb > 0 ? `(une dorée sort environ 1 booster sur ${Math.round(1 / pb)})` : ""; }
   $("s-fgw").value = settings.free_gift_weekend_min ?? 60; $("s-fgo").value = settings.free_gift_min ?? 1440; $("s-fgon").checked = settings.free_gift_on ?? true; $("s-tfree").checked = !Array.isArray(settings.trade_free_variants) || settings.trade_free_variants.length > 0; $("s-tsame").checked = settings.trade_same_variant ?? true; $("s-sany").checked = settings.special_any_card ?? true;
   $("s-json").value = JSON.stringify({ slots: settings.slots, god_slots: settings.god_slots, variants: settings.variants, ...(settings.trade_groups ? { trade_groups: settings.trade_groups } : {}), ...(settings.variant_boost ? { variant_boost: settings.variant_boost } : {}), ...(settings.god_pack ? { god_pack: settings.god_pack } : {}) }, null, 2);
 }
@@ -1132,7 +1138,8 @@ $("s-save").onclick = async () => {
     cap: +$("s-cap").value, period_min: +$("s-period").value, weekend_period_min: +$("s-wperiod").value,
     weekend_start: new Date($("s-wstart").value).toISOString(), weekend_end: new Date($("s-wend").value).toISOString(),
     god_rate: 1 / Math.max(1, +$("s-god").value), welcome_gifts: +$("s-welcome").value,
-    free_gift_on: $("s-fgon").checked, special_any_card: $("s-sany").checked, trade_same_variant: $("s-tsame").checked, trade_free_variants: $("s-tfree").checked ? ["doree", "textless"] : [], free_gift_weekend_min: Math.max(1, +$("s-fgw").value || 60), free_gift_min: Math.max(1, +$("s-fgo").value || 1440) };
+    rare_rate: 1 / Math.max(1, +$("s-rare").value || 300), rare_lock_days: Math.max(0, Math.round(+$("s-rlock").value || 0)),
+    free_gift_on: $("s-fgon").checked, special_any_card: $("s-sany").checked, trade_same_variant: $("s-tsame").checked, trade_free_variants: $("s-tfree").checked ? ["doree", "textless", "rarissime"] : [], free_gift_weekend_min: Math.max(1, +$("s-fgw").value || 60), free_gift_min: Math.max(1, +$("s-fgo").value || 1440) };
   const { error } = await SB.from("settings").update({ data }).eq("id", 1);
   if (error) return say($("s-status"), "Erreur : " + error.message, false);
   settings = data; say($("s-status"), "Réglages enregistrés. Ils s'appliquent dès le prochain booster.");

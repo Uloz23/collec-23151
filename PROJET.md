@@ -132,8 +132,16 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 32 | maj-32-admin-defis | Suivi des défis 1 VS 1 dans l'admin (onglet Jeux) |
 | 33 | maj-33-dorees-toutes-cartes | Dorées et full art tirées parmi toutes les cartes, sans distinction de rareté |
 | 34 | maj-34-series | Numéro de série des cartes (colonne `serie`, 1 = première fournée), affiché entouré en Zagots en bas à droite de la carte ; à l'installation, les brouillons passent en série 2 |
+| 35 | maj-35-rarissimes | Cartes rarissimes : table `rare_copies` (un exemplaire par ligne : numéro de tirage, qui l'a tirée, date, propriétaire), tirage dans `open_booster` (`rare_rate`, 1/300 par défaut), même carte bloquée `rare_lock_days` jours (30), échanges qui déplacent l'exemplaire, `rare_list()` |
 
-La prochaine mise à jour sera la **n° 35**.
+La prochaine mise à jour sera la **n° 36**.
+
+## Cartes rarissimes
+
+- Version « rarissime » de n'importe quelle carte (variante `rarissime`), plus rare que la dorée : acier noir gravé, calculé en direct à partir de la photo full art (sinon photo normale, sinon le dessin par défaut), logo de la 23-151 frappé en bas, dédicace à l'encre rouge en Zagot's (pseudo de celui qui l'a tirée, « n° X · jj.mm.aa », trait de plume).
+- La place de la dédicace est tirée au hasard à partir de l'identifiant de la carte et du numéro d'exemplaire (même endroit sur tous les téléphones), en évitant le centre haut de l'image.
+- Rendu dans `carte.js` (`rareArtSVG`, `rareLive` pour la lumière qui suit le doigt, `rareWrite` pour la dédicace qui s'écrit).
+- Hors objectif de collection (« variantes sur N »). En duel, même effet que la carte normale.
 
 ## Tester
 
@@ -145,6 +153,5 @@ La prochaine mise à jour sera la **n° 35**.
 ## Idées en attente
 
 - Jeu de cartes (duel) : à repenser pour qu'il soit plus fun.
-- Cartes « rarissimes » (acier gravé, dédicace façon Zagot's) : pour une grosse mise à jour du jeu de cartes.
 - Beer pong : idée de jeu à réfléchir.
 - Chant de Kin, Siber's, Le facteur polonais : à ajouter à Monome Hero quand Mathieu aura les éléments.
