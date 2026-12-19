@@ -141,7 +141,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 | 39 | maj-39-noel-testeurs | Aperçu de Noël pour les testeurs jeux avant la date (cadeau sans booster) ; `game_gift_status` renvoie `preview` |
 
-La prochaine mise à jour sera la **n° 40**.
+| 40 | maj-40-podium | Chant de la semaine : 2e et 3e récompensés (3 et 2 boosters, réglage `weekly.podium`), colonne `game_weekly.podium` |
+
+La prochaine mise à jour sera la **n° 41**.
 
 ## Cartes usinées (nom technique : rarissime)
 
