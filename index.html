@@ -1583,6 +1583,7 @@ function renderViewer() {
   const testRare = state.isTest && !peek;
   [...VORDER, ...(card.maitreImg ? ["maitre"] : [])].forEach(v => {
     const n = OWN()[card.id + ":" + v] || (testRare && v === "rarissime" ? -1 : 0);
+    if (v === "rarissime" && !n) return; // l'usinée ne se montre que si on la possède
     const b = document.createElement("button");
     b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(v === variant));
     b.disabled = !n; if (!n) b.style.opacity = ".35";
@@ -1602,7 +1603,7 @@ function renderViewer() {
   }
   $("v-audio").hidden = !hasAudio(card);
   $("v-trade").hidden = !peek || state.isTest || variant === "maitre" || card.horsSerie;
-  const manque = !peek && !state.isTest && ownedCount(card.id, state.owned) > 0 ? VORDER.filter(v => !(state.owned[card.id + ":" + v] > 0)) : [];
+  const manque = !peek && !state.isTest && ownedCount(card.id, state.owned) > 0 ? VORDER.filter(v => v !== "rarissime" && !(state.owned[card.id + ":" + v] > 0)) : [];
   $("v-seek").hidden = !manque.length;
   $("v-seek").innerHTML = manque.map(v => `<button class="btn-ghost" type="button" data-v="${v}">🔍 Qui a ${laV(v)} ?</button>`).join("");
   // Place réservée sous la carte : onglets de versions + ligne du bas, plus le bouton son et le bouton d'échange s'ils sont là
