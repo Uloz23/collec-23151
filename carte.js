@@ -72,7 +72,9 @@ const W = 560, H = 800; // repère de l'image (proportions du cadre de la carte)
 function dedicationSVG(card, copy, u) {
   if (!copy) return "";
   const d = new Date(copy.at || Date.now()), dd = n => String(n).padStart(2, "0");
-  const l1 = String(copy.by || "?"), l2 = `n° ${copy.num} · ${dd(d.getDate())}.${dd(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`;
+  // une usinée gagnée lors d'un événement (ex. « Noël 26 ») est signée à l'encre dorée, avec le nom de l'événement
+  const tag = copy.tag ? String(copy.tag) : "", ink = tag ? "#d9a21b" : "#e3212f";
+  const l1 = String(copy.by || "?"), l2 = tag ? `n° ${copy.num} · ${tag}` : `n° ${copy.num} · ${dd(d.getDate())}.${dd(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`;
   const rnd = seeded(card.id * 7919 + copy.num * 104729);
   let best = null;
   for (let k = 0; k < 60; k++) {
@@ -87,7 +89,7 @@ function dedicationSVG(card, copy, u) {
   if (!best) best = { size: 58, cx: W - 150, cy: 470, rot: -7, w: 230 };
   const { size, cx, cy, rot, w } = best, s2 = size * .46;
   const x0 = cx - w / 2 + 12, x1 = cx + w / 2 - 6, y = cy + size * .67 + s2 * .35, ww = x1 - x0;
-  return `<g class="rr-ded" clip-path="url(#rv${u})"><g transform="rotate(${rot.toFixed(1)} ${cx.toFixed(0)} ${cy.toFixed(0)})" filter="url(#ink${u})" fill="#e3212f" stroke="#e3212f" stroke-linejoin="round" font-family="Zagots, Georgia, serif" text-anchor="middle">
+  return `<g class="rr-ded" clip-path="url(#rv${u})"><g transform="rotate(${rot.toFixed(1)} ${cx.toFixed(0)} ${cy.toFixed(0)})" filter="url(#ink${u})" fill="${ink}" stroke="${ink}" stroke-linejoin="round" font-family="Zagots, Georgia, serif" text-anchor="middle">
     <text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" font-size="${size.toFixed(1)}" stroke-width="1.3">${esc(l1)}</text>
     <text x="${cx.toFixed(1)}" y="${(cy + size * .67).toFixed(1)}" font-size="${s2.toFixed(1)}" stroke-width="1" letter-spacing="1">${esc(l2)}</text>
     <path stroke-width=".8" d="M${x0.toFixed(1)},${(y + 3).toFixed(1)} C${(x0 + ww * .35).toFixed(1)},${(y + 11).toFixed(1)} ${(x0 + ww * .7).toFixed(1)},${y.toFixed(1)} ${x1.toFixed(1)},${(y - 10).toFixed(1)} C${(x0 + ww * .7).toFixed(1)},${(y + 6).toFixed(1)} ${(x0 + ww * .35).toFixed(1)},${(y + 18).toFixed(1)} ${x0.toFixed(1)},${(y + 3).toFixed(1)} Z"/>

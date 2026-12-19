@@ -802,7 +802,7 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
   add(`écran ${screen.width}×${screen.height} ×${devicePixelRatio} · ${navigator.userAgent.match(/(OPR|Edg|Chrome|Firefox)\/[\d.]+/g)?.join(" ") || ""}`);
 })();
 </script>
-<script src="carte.js?v=12"></script>
+<script src="carte.js?v=13"></script>
 <script src="usinage.js?v=2"></script>
 <script>
 (() => {
@@ -1599,7 +1599,7 @@ function renderViewer() {
   if (variant === "rarissime") {
     const mine = RARE.filter(x => x.card_id === card.id && x.owner === (peek ? peek.pseudo : state.pseudo)).sort((a, b) => a.num - b.num);
     const d = x => new Date(x.at).toLocaleDateString("fr-FR");
-    if (mine.length) $("v-owned").textContent = mine.map(x => `Usinée n° ${x.num}, tirée par ${x.by} le ${d(x)}`).join(" · ");
+    if (mine.length) $("v-owned").textContent = mine.map(x => x.tag ? `Usinée « ${x.tag} » n° ${x.num}, gagnée par ${x.by} le ${d(x)}` : `Usinée n° ${x.num}, tirée par ${x.by} le ${d(x)}`).join(" · ");
   }
   $("v-audio").hidden = !hasAudio(card);
   $("v-trade").hidden = !peek || state.isTest || variant === "maitre" || card.horsSerie;

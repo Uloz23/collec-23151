@@ -137,7 +137,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 | 37 | maj-37-cadeaux-noel | Noël dans Monome Hero : cadeau lâché par le traîneau, 1 booster s'il est attrapé, 5 par jour (`game_gift_claims`, `game_gift_status`, `game_gift_claim`) ; dates dans les réglages du jeu (`noel_debut`, `noel_fin`, `cadeau_debut`, `cadeau_fin`, `cadeau_jour`) |
 
-La prochaine mise à jour sera la **n° 38**.
+| 38 | maj-38-usinee-noel | Semaines événement du chant de la semaine (`weekly_events`) : usinée garantie pour le ou les vainqueurs à la place du god pack, signée du nom de l'événement à l'encre dorée (`rare_copies.tag`, `players.rare_tag`, `rare_tag_left`) |
+
+La prochaine mise à jour sera la **n° 39**.
 
 ## Cartes usinées (nom technique : rarissime)
 

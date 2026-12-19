@@ -717,13 +717,15 @@ async function showWeekly(){
   let h='';
   if(wins.length){
     const mine=wins.some(w=>w.pseudo===me);
-    h+=`<div class="wwin">🏆 Gagnant${wins.length>1?'s':''} de la semaine dernière<b>${wins.map(w=>esc(w.pseudo)).join(' · ')}</b>${CHANTS[lw.song]||''} · ${fmtN(wins[0].score)} pts${mine?'<br>Bravo ! 5 boosters dont un god pack t\'attendent.':''}</div>`;
+    h+=`<div class="wwin">🏆 Gagnant${wins.length>1?'s':''} de la semaine dernière<b>${wins.map(w=>esc(w.pseudo)).join(' · ')}</b>${CHANTS[lw.song]||''} · ${fmtN(wins[0].score)} pts${mine?(lw.event&&+lw.event.usinee>0?'<br>Bravo ! 5 boosters et une usinée « '+esc(lw.event.name||'')+' » t\'attendent.':'<br>Bravo ! 5 boosters dont un god pack t\'attendent.'):''}</div>`;
   }
+  const EV=WEEK.event;
+  if(EV)h+=`<div class="wwin">${/no[eë]l/i.test(EV.name||'')?'🎄':'⭐'} ${esc(EV.titre||'Semaine spéciale')}${+EV.usinee>0?'<b>Le meilleur score gagne une usinée !</b>Signée « '+esc(EV.name||'')+' » à l\'encre dorée.':''}</div>`;
   h+=`<div class="wsong">${CHANTS[WEEK.song]||WEEK.song}</div><div class="wmeta">${NOMS[WEEK.song]||''} · extrait d'une minute · ${DNOM[WEEK.level]||WEEK.level}<br>Fin dans ${fmtLeft(new Date(WEEK.ends_at)-Date.now())}</div>`;
   const B=WEEK.board||[];
   h+=`<div class="blist">${B.length?'<ol>'+B.slice(0,10).map(r=>`<li class="${r.me?'me':''}"><span>${esc(r.pseudo)}</span><span>${fmtN(r.score)} <span class="a">${r.accuracy!=null?(+r.accuracy).toFixed(1)+' %':''}</span></span></li>`).join('')+'</ol>':'<p>Personne n\'a encore joué cette semaine : à toi l\'honneur !</p>'}</div>`;
   const myi=B.findIndex(r=>r.me);if(myi>=10)h+=`<div class="wmeta">Toi : ${myi+1}e · ${fmtN(B[myi].score)}</div>`;
-  h+=`<div class="wrules">80 % de précision : 1 booster. Meilleur score dimanche soir : 5 boosters dont un god pack.</div>`;
+  h+=`<div class="wrules">80 % de précision : 1 booster. Meilleur score dimanche soir : ${EV&&+EV.usinee>0?'5 boosters et une usinée garantie':'5 boosters dont un god pack'} (ex aequo : tous gagnent).</div>`;
   $('wbox').innerHTML=h;$('wplay').hidden=false;
 }
 async function playWeekly(){
