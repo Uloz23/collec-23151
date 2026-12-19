@@ -135,7 +135,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 35 | maj-35-rarissimes | Cartes rarissimes : table `rare_copies` (un exemplaire par ligne : numéro de tirage, qui l'a tirée, date, propriétaire), tirage dans `open_booster` (`rare_rate`, 1/300 par défaut), même carte bloquée `rare_lock_days` jours (30), échanges qui déplacent l'exemplaire, `rare_list()` |
 | 36 | maj-36-usinee-garantie | Usinée garantie (`players.rare_next`, `admin_rare_bless`), chance d'usinée plus forte dans un god pack (`rare_god_rate`, 1/20), indice temporaire (`rare_teaser_until`) |
 
-La prochaine mise à jour sera la **n° 37**.
+| 37 | maj-37-cadeaux-noel | Noël dans Monome Hero : cadeau lâché par le traîneau, 1 booster s'il est attrapé, 5 par jour (`game_gift_claims`, `game_gift_status`, `game_gift_claim`) ; dates dans les réglages du jeu (`noel_debut`, `noel_fin`, `cadeau_debut`, `cadeau_fin`, `cadeau_jour`) |
+
+La prochaine mise à jour sera la **n° 38**.
 
 ## Cartes usinées (nom technique : rarissime)
 

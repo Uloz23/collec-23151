@@ -886,6 +886,7 @@ function start(){
   notes=data.notes[diff].map(([t,c,d])=>({t,c,d:diff==='facile'?0:(d||0),j:null,hold:false,broke:false})); // pas de notes longues en facile
   score=0;combo=0;maxc=0;cnt={p:0,b:0,o:0,r:0};parts=[];pops=[];judg=null;banner=null;
   mono=1;monoMax=1;joins.clear();leavers=[];lastG.length=0;pstreak=0;clockSpin=0;holdAcc=0;holding.fill(null);ptr.clear();wl.fill(0);fl.fill(0);monoPos.length=0;
+  sled=null;giftPlan();
   schedule();
   state='play';navTell(false);$('menu').hidden=true;$('end').hidden=true;$('pause').hidden=false;
 }
@@ -943,7 +944,7 @@ function finish(){
   if(weeklyMode&&WEEK){
     $('etitle').textContent='Chant de la semaine';$('escore').textContent=score.toLocaleString('fr-FR');
     $('estats').innerHTML=[['Chant',CHANTS[dec]],['Difficulté',DNOM[diff]],['Précision',acc.toFixed(1)+' %'],['Combo max',maxc],['Monôme max',monoMax+' gadz'],
-      [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+(API?`<span>Semaine</span><span id="efam">…</span>`:'');
+      [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+giftRow()+(API?`<span>Semaine</span><span id="efam">…</span>`:'');
     endButtons();$('end').hidden=false;
     if(API)lastSub=API.submit(WEEK.track,score,+acc.toFixed(2),det);
     if(API)lastSub.then(r=>{const el=$('efam');if(el)el.textContent=r.test?'compte test : non enregistré':r.rank?(r.rank===1?'1er':r.rank+'e')+(r.record?' · ton record':''):'—'})
@@ -979,7 +980,7 @@ function finish(){
   $('etitle').textContent=unl.length?'Débloqué !':rec?'Nouveau record':'Fin du chant';
   $('escore').textContent=score.toLocaleString('fr-FR');
   $('estats').innerHTML=[['Version',ver==='court'?'courte':'entière'],['Difficulté',diff],['Précision',acc.toFixed(1)+' %'],['Combo max',maxc],['Monôme max',monoMax+' gadz'],
-    [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+
+    [JTXT.p,cnt.p],[JTXT.b,cnt.b],[JTXT.o,cnt.o],[JTXT.r,cnt.r]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')+giftRow()+
     (API&&!skip?`<span>Fam's</span><span id="efam">…</span>`:'')+(dm?`<span style="color:#ffd27a">Défi</span><span id="edefi" style="color:#ffd27a">…</span>`:'')+
     (unl.length?unl.map(u=>`<span style="color:#ffd27a">Débloqué</span><span style="color:#ffd27a">${u}</span>`).join(''):(ver==='court'&&acc<70?`<span>Objectif</span><span>70 % pour débloquer la suite</span>`:''));
   {const og=$('gnote');if(og)og.remove()}
@@ -1038,7 +1039,7 @@ function shrinkMono(){
     leavers.push({id:i,x:q[0],y:q[1],h:q[2],vx:side*sp*Math.cos(a),vy:sp*Math.sin(a)*.7+(Math.random()-.5)*20,a:0,life:.9+Math.random()*.5});
   }
 }
-window.__mhDbg={grow:n=>{addJoins(mono,mono+n);mono+=n},shrink:()=>shrinkMono(),combo:n=>{combo=n},data:()=>data,notes:()=>notes,photo:v=>{PHOTO=v;notes.length=0},finish:()=>finish()}; // essais automatiques
+window.__mhDbg={grow:n=>{addJoins(mono,mono+n);mono+=n},shrink:()=>shrinkMono(),combo:n=>{combo=n},data:()=>data,notes:()=>notes,photo:v=>{PHOTO=v;notes.length=0},finish:()=>finish(),ev:s=>eval(s)}; // essais automatiques
 function buzz(ms){if(!vib)return;let ok=false;try{ok=navigator.vibrate&&navigator.vibrate(ms)}catch(e){}if(!ok)try{parent!==window&&parent.navigator.vibrate&&parent.navigator.vibrate(ms)}catch(e){}}
 function judge(k,l,n){
   cnt[k]++;
@@ -1055,6 +1056,7 @@ function judge(k,l,n){
 function hit(l){
   if(state!=='play')return;
   press[l]=1;const t=now();let bn=null,bd=9;
+  if(giftHit(l,t))return;
   for(const n of notes){
     if(n.j||n.c!==l)continue;
     const d=Math.abs(n.t-t);if(d<bd){bd=d;bn=n}
@@ -1474,7 +1476,7 @@ function statueFX(t,ph,env){
   if(c>=3&&env>.15){const s=Math.round(1+env*5),[mx,my]=STAT.med;fr(mx-s,my,2*s+1,1,'rgba(255,250,220,.95)');fr(mx,my-s,1,2*s+1,'rgba(255,250,220,.95)')}
 }
 function drawHome(t){
-  if(imgB.complete)g.drawImage(imgB,0,0,360,640);
+  {const hb=(NOEL&&NOELIMG.bordels)||imgB;if(hb.complete)g.drawImage(hb,0,0,360,640)}
   {/* monôme d'une douzaine de gadz autour du Zamat */
     const bt=t*1.6,f=bt-Math.floor(bt),th=(Math.floor(bt)+Math.min(1,f*3))*.62/R0,pulse=f<.18,n=13;
     const pts=monoPoints(0,n,th),pos=pts.map(([X,Z])=>scr(X,Z)),items=[];
@@ -1547,6 +1549,104 @@ function flame(b,L,t,env){
 const OCC=[];
 BARRELS.forEach((b,i)=>OCC.push({key:b.bot,bar:i,r:[b.x-b.rx-1,Math.floor(b.y-b.ry)-1,2*b.rx+3,b.bot-Math.floor(b.y-b.ry)+3]}));
 BPOSTS.forEach(r=>OCC.push({key:r[1]+r[3],bar:-1,r}));
+/* ---- Noël (mise à jour n° 37) : neige, traîneau du père Noël, cadeau à attraper ----
+   Dates dans les réglages du jeu (admin) : noel_debut / noel_fin pour la neige et le traîneau,
+   cadeau_debut / cadeau_fin côté serveur pour les cadeaux. Les comptes test voient Noël tout de suite. */
+const parisDay=()=>{try{return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'})}catch(e){return new Date().toISOString().slice(0,10)}};
+const NOEL=(()=>{const s=DSET||{},d=parisDay(),q=/[?&]noel=1/.test(location.search);
+  return q||!!(RAWAPI&&RAWAPI.isTest)||(d>=(s.noel_debut||'2026-12-21')&&d<=(s.noel_fin||'2027-01-03'))})();
+let GIFT=null,giftInfo=null; // GIFT : cadeau de la partie en cours ; giftInfo : réponse du serveur (cadeaux restants)
+function giftRefresh(){if(!NOEL||!API||!API.gift)return;API.gift.status().then(r=>{giftInfo=r}).catch(()=>{giftInfo=null})}
+giftRefresh();
+/* décors de Noël : decor_<lieu>_noel.png s'ils existent, sinon le décor normal */
+const NOELIMG={};
+if(NOEL&&true)for(const d of ORDER){const im=new Image();im.onload=()=>{NOELIMG[d]=im};im.src='decor_'+d+'_noel.png'}
+/* hauteur du traîneau dans le ciel, repère 360×640 (sous la barre du score) */
+const SKYY={bordels:58,chalons:62,boquette:62,cluns:62,birse:62};
+/* sprites du traîneau, 1 caractère = 1 pixel, dessinés ×2 */
+const SPAL={R:'#c41e2d',W:'#f5f5f0',S:'#f0c8a0',K:'#1e1818',G:'#e6b43c',g:'#aa781e',B:'#784e2c',b:'#54341c',A:'#cdaa78',N:'#ff2828',H:'#6e4628',h:'#966437'};
+const SLEIGH=["........WW..........",".......WRRW.........","......WRRRRW....hh..",".......SSSK.....hHh.","......RRRRRR...hHHHh","..R..RRRRRRRR..hHHh.","..RRRRRRRRRRRRRRRRR.","..RGGGGGGGGGGGGGGR..","..RRRRRRRRRRRRRRRR..","...RRRRRRRRRRRRRR...","....g..........g....","GGGGGGGGGGGGGGGGGG..","..................GG"];
+const DEER=[["A..A........",".AA.........","..AB........","..BBB.......",".N.BBBBBBBB.","....BBBBBBBB","....BBBBBBB.","....b..b.b.b","...b..b...b."],
+            ["A..A........",".AA.........","..AB........","..BBB.......",".N.BBBBBBBB.","....BBBBBBBB","....BBBBBBB.",".....b.b.bb.",".....b..b..b"]];
+const SLW=148,SLH=30,HOTTE=120; // largeur du convoi, position de la hotte depuis l'avant
+function sprite(cx,spr,x,y,nose){for(let j=0;j<spr.length;j++)for(let i=0;i<spr[j].length;i++){let c=spr[j][i];if(c==='.')continue;if(c==='N'&&!nose)c='B';cx.fillStyle=SPAL[c];cx.fillRect(x+i*2,y+j*2,2,2)}}
+const SLC=[0,1,2,3].map(f=>{const c=document.createElement('canvas');c.width=SLW;c.height=SLH;const cx=c.getContext('2d');
+  for(let k=0;k<3;k++)sprite(cx,DEER[(f+k)%2],k*26,4+((f+k)%2),k===0);
+  cx.fillStyle='#5a321e';for(let x=70;x<90;x++)cx.fillRect(x,14+Math.floor((x-70)*.25),1,1);
+  sprite(cx,SLEIGH,88,0,false);return c});
+let sled=null,sledNext=8+Math.random()*12,sledT=0; // passage du traîneau en cours, et le prochain (en secondes)
+function sledStart(y,x0,v,gift){sled={x:x0,y,v,trail:[],gift:!!gift}}
+function drawSled(dt){
+  if(!sled)return;
+  sled.x-=sled.v*dt;sledT+=dt;
+  const x=Math.round(sled.x),y=Math.round(sled.y+Math.sin(sledT*2.2)*3);
+  if(Math.random()<dt*30)sled.trail.push({x:x+SLW-6,y:y+20+(Math.random()-.5)*6,a:1});
+  for(const s of sled.trail){s.a-=dt*1.1;s.y+=dt*4}
+  sled.trail=sled.trail.filter(s=>s.a>0);
+  for(const s of sled.trail){g.globalAlpha=s.a;fr(Math.round(s.x),Math.round(s.y),2,2,s.a>.6?'#fff6c8':'#ffd25a');if(s.a>.8){fr(Math.round(s.x)-2,Math.round(s.y),1,1,'#fff6c8');fr(Math.round(s.x)+3,Math.round(s.y),1,1,'#fff6c8')}}
+  g.globalAlpha=1;
+  g.drawImage(SLC[Math.floor(sledT*8)%4],x,y);
+  if(sled.x<-SLW-10)sled=null;
+}
+/* neige qui tombe, repère 360×640 */
+const FLAKES=Array.from({length:70},(_,i)=>({x:Math.random()*360,y:Math.random()*640,s:i%7===0?3:i%3===0?2:1,v:14+Math.random()*26,p:Math.random()*7}));
+function drawSnow(dt,tt){
+  for(const f of FLAKES){f.y+=f.v*dt;if(f.y>644){f.y=-4;f.x=Math.random()*360}
+    const x=Math.round(f.x+Math.sin(tt*.9+f.p)*6);g.globalAlpha=f.s===1?.55:.85;fr(x,Math.round(f.y),f.s,f.s,'#ffffff')}
+  g.globalAlpha=1;
+}
+/* passage décoratif, de temps en temps (accueil, ou partie sans cadeau) */
+function sledIdle(dt,allow){if(sled||!allow)return;sledNext-=dt;if(sledNext<=0){sledNext=40+Math.random()*50;sledStart(state==='home'?14:SKYY[dec]||62,372,95)}}
+/* Choix du moment du cadeau : une colonne où il n'y a rien à jouer autour, et aucune note ailleurs au même instant */
+function giftPlan(){
+  GIFT=null;
+  if(!NOEL||PHOTO||!giftInfo||!giftInfo.active||giftInfo.left<=0||!data)return;
+  const ap=APP[diff],dur=data.duree,c=[];
+  for(let T=Math.max(ap+3,dur*.2);T<dur*.8;T+=.1)for(let l=0;l<3;l++){
+    let ok=true;
+    for(const n of notes){if(n.t>T+.8)break;
+      if(n.c===l&&n.t+(n.d||0)>T-.8){ok=false;break}
+      if(Math.abs(n.t-T)<.22){ok=false;break}
+      if(n.d&&n.t<T+.2&&n.t+n.d>T-.2){ok=false;break}}
+    if(ok)c.push([T,l]);
+  }
+  if(!c.length)return;
+  const [T,l]=c[Math.floor(Math.random()*c.length)],sy=SKYY[dec]||62,ys=sy/2+10,ts=T-ap*(1-ys/HITY);
+  GIFT={T,c:l,ts,ys,sy,done:null,v:110,sent:false,res:null};
+}
+function giftTick(t){
+  if(!GIFT)return;
+  // le traîneau part assez tôt pour que la hotte arrive au-dessus de la colonne au moment de lâcher le cadeau
+  if(!GIFT.sent){const x0=LX[GIFT.c]*2-HOTTE+GIFT.v*(GIFT.ts-t);if(x0<=372){GIFT.sent=true;sled=null;sledStart(GIFT.sy,x0,GIFT.v,true)}}
+  if(!GIFT.done&&t>GIFT.T+.18){GIFT.done='rate';spark(LX[GIFT.c],HITY,8,50,['#5a5470','#8f88a8'])}
+}
+function giftHit(l,t){
+  if(!GIFT||GIFT.done||l!==GIFT.c||Math.abs(GIFT.T-t)>.18)return false;
+  GIFT.done='ok';banner={txt:'Cadeau !',t:0};buzz(40);
+  spark(LX[l],HITY,24,130,['#fff6d0','#ffd23c','#2bc28e','#e8603a']);spark(LX[l],HITY,10,80,['#ffffff','#ffe066']);
+  jingle();
+  if(API&&API.gift){const tk=weeklyMode?'semaine':TK(dec,ver,diff);
+    API.gift.claim(tk).then(r=>{GIFT&&(GIFT.res=r.test?'test':'ok');giftInfo=r;setGiftRow()}).catch(e=>{GIFT&&(GIFT.res=String(e&&e.message||'erreur'));setGiftRow()})}
+  return true;
+}
+function jingle(){if(!actx)return;const t=actx.currentTime;[1568,2093,2637,3136].forEach((f,i)=>{const o=actx.createOscillator(),gn=actx.createGain();
+  o.type='sine';o.frequency.value=f;gn.gain.setValueAtTime(0,t+i*.07);gn.gain.linearRampToValueAtTime(.12,t+i*.07+.005);gn.gain.exponentialRampToValueAtTime(.001,t+i*.07+.5);
+  o.connect(gn).connect(actx.destination);o.start(t+i*.07);o.stop(t+i*.07+.55)})}
+function drawGift(t,ap){ // repère 180×320
+  if(!GIFT||GIFT.done==='ok'||GIFT.done==='rate'||t<GIFT.ts)return;
+  const y=HITY-(GIFT.T-t)/ap*HITY,x=LX[GIFT.c],w=8;
+  if(y>H+10)return;
+  fr(x-w,Math.round(y)-w+1,w*2,w*2,'#120e24');fr(x-w,Math.round(y)-w,w*2,w*2,'#1f8a4c');fr(x-w,Math.round(y)-w,w*2,2,'#35b86a');
+  fr(x-1,Math.round(y)-w,2,w*2,'#ffd23c');fr(x-w,Math.round(y)-1,w*2,2,'#ffd23c');
+  fr(x-5,Math.round(y)-w-3,4,3,'#ffd23c');fr(x+1,Math.round(y)-w-3,4,3,'#ffd23c');fr(x-4,Math.round(y)-w-2,2,1,'#1f8a4c');fr(x+2,Math.round(y)-w-2,2,1,'#1f8a4c');
+  if(Math.random()<.5)fr(x-w+Math.floor(Math.random()*w*2),Math.round(y)-w-4-Math.floor(Math.random()*6),1,1,'#fff6c8');
+}
+function giftRow(){
+  if(!GIFT)return '';
+  const v=GIFT.done==='ok'?(GIFT.res==='ok'?'attrapé · +1 booster':GIFT.res==='test'?'attrapé (compte test)':GIFT.res?GIFT.res:'attrapé…'):'raté';
+  return `<span style="color:#7dff9a">Cadeau</span><span id="egift" style="color:#7dff9a">${v}</span>`;
+}
+function setGiftRow(){const el=$('egift');if(el)el.outerHTML=giftRow().replace(/^<span[^>]*>Cadeau<\/span>/,'')}
 let last=performance.now();
 function loop(ts){
   const dt=Math.min(.05,(ts-last)/1000);last=ts;
@@ -1555,7 +1655,7 @@ function loop(ts){
   const WL=dec==='bordels'?BWIN:dec==='boquette'?QWIN:dec==='cluns'?KWIN:dec==='birse'?SWIN:CWIN2;
 
   if(state==='play'){
-    checkClock();
+    checkClock();giftTick(t);
     for(const n of notes){if(!n.j&&n.t<t-WIN.o){n.j='r';judge('r',n.c,n)}if(n.t>t)break}
     for(let l=0;l<3;l++){
       const n=holding[l];if(!n)continue;
@@ -1585,8 +1685,8 @@ function loop(ts){
   g.setTransform(1,0,0,1,0,0);
   g.save();
   if(shake>0)g.translate(Math.round((Math.random()-.5)*8),Math.round((Math.random()-.5)*6));
-  if(state==='home'){drawHome(ts/1000);g.restore();requestAnimationFrame(loop);return}
-  const base=dec==='bordels'?imgB:dec==='boquette'?imgQ:dec==='cluns'?imgK:dec==='birse'?imgS:imgC;
+  if(state==='home'){drawHome(ts/1000);if(NOEL){sledIdle(dt,true);drawSled(dt);drawSnow(dt,ts/1000)}g.restore();requestAnimationFrame(loop);return}
+  const base=(NOEL&&!PHOTO&&NOELIMG[dec])||(dec==='bordels'?imgB:dec==='boquette'?imgQ:dec==='cluns'?imgK:dec==='birse'?imgS:imgC);
   if(base.complete)g.drawImage(base,0,0,360,640);else{g.fillStyle='#0b1030';g.fillRect(0,0,360,640)}
 
   if(playing){
@@ -1620,6 +1720,7 @@ function loop(ts){
       g.fillStyle='rgba(255,176,64,'+(.08+heat*.12+(t>0?env:0)*Math.min(1,combo/20)*.15).toFixed(3)+')';
       for(let r=24+heat*30;r>4;r-=8){g.beginPath();g.arc(180,368,r,0,7);g.fill()}
     }
+    if(NOEL&&!PHOTO){const pd=state==='play'?dt:0;sledIdle(pd,!GIFT);drawSled(pd);drawSnow(pd,ts/1000)}
     if(!PHOTO){g.save();g.scale(2,2);
     for(let i=0;i<3;i++){
       g.fillStyle='rgba(6,8,28,.38)';g.fillRect(LX[i]-13,0,26,HITY+10);
@@ -1653,6 +1754,7 @@ function loop(ts){
       }
       if(!n.j&&y<=H)note(LX[n.c],y,n.c);
     }
+    drawGift(t,ap);
     for(const p of pops){const f=p.t/.16;note(p.x,HITY,p.l,18+f*14,10-f*5)}
     for(const p of parts){g.fillStyle=p.c;const s=p.life>.3?2:1;g.fillRect(Math.round(p.x),Math.round(p.y),s,s)}
 

@@ -2248,6 +2248,16 @@ function gameApi(g) {
         return r;
       }
     },
+    // cadeaux de Noël (mise à jour n° 37) : { active, left, cap, test }
+    gift: {
+      status: () => rpc("game_gift_status", { p_token: TOKEN, p_game: g.id }),
+      async claim(track) {
+        const r = await rpc("game_gift_claim", { p_token: TOKEN, p_game: g.id, p_track: String(track) });
+        if (r.state) { applyState(r.state); renderAll(); }
+        toast(r.test ? "🎁 Cadeau attrapé (compte test : pas de booster)" : "🎁 +1 booster : cadeau du père Noël !");
+        return r;
+      }
+    },
     board: (track, limit = 20) => rpc("game_board", { p_game: g.id, p_track: String(track), p_limit: limit }),
     progress: {
       get: () => rpc("game_progress_get", { p_token: TOKEN, p_game: g.id }),
