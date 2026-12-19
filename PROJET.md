@@ -139,7 +139,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 | 38 | maj-38-usinee-noel | Semaines événement du chant de la semaine (`weekly_events`) : usinée garantie pour le ou les vainqueurs à la place du god pack, signée du nom de l'événement à l'encre dorée (`rare_copies.tag`, `players.rare_tag`, `rare_tag_left`) |
 
-La prochaine mise à jour sera la **n° 39**.
+| 39 | maj-39-noel-testeurs | Aperçu de Noël pour les testeurs jeux avant la date (cadeau sans booster) ; `game_gift_status` renvoie `preview` |
+
+La prochaine mise à jour sera la **n° 40**.
 
 ## Cartes usinées (nom technique : rarissime)
 

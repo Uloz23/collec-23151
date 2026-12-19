@@ -258,10 +258,11 @@ const LAMP=[194,130];
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
 /* Noël (maj 37) : pendant la période, les décors de Noël remplacent les normaux (fenêtres et calques découpés dedans) */
-const NOEL=(()=>{let a=null;try{a=parent!==window&&parent.__collecGameApi||null}catch(e){}const s=(a&&a.game&&a.game.settings)||{};
+let NOEL=(()=>{let a=null;try{a=parent!==window&&parent.__collecGameApi||null}catch(e){}const s=(a&&a.game&&a.game.settings)||{};
   let d;try{d=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'})}catch(e){d=new Date().toISOString().slice(0,10)}
   return /[?&]noel=1/.test(location.search)||!!(a&&a.isTest)||(d>=(s.noel_debut||'2026-12-21')&&d<=(s.noel_fin||'2027-01-03'))})();
-function decor(d){const im=new Image(),n='decor_'+d+'.png';im.onerror=()=>{if(im.src.indexOf('_noel')>0)im.src=n};im.src=NOEL?'decor_'+d+'_noel.png':n;return im}
+const DECORS={};
+function decor(d){const im=new Image(),n='decor_'+d+'.png';DECORS[d]=im;im.onerror=()=>{if(im.src.indexOf('_noel')>0)im.src=n};im.src=NOEL?'decor_'+d+'_noel.png':n;return im}
 const imgC=decor('chalons');
 /* ---- Chalon's (pixels 360x640) ---- */
 const CWIN2=[[153,380,54,90,5],[87,380,41,90,10],[231,380,44,90,10],[167,268,25,60,15],[97,268,25,60,20],[237,268,25,60,20],[97,203,25,37,25],[237,203,25,37,25],[167,203,25,37,30],
@@ -1560,7 +1561,9 @@ BPOSTS.forEach(r=>OCC.push({key:r[1]+r[3],bar:-1,r}));
    Dates dans les réglages du jeu (admin) : noel_debut / noel_fin pour la neige et le traîneau,
    cadeau_debut / cadeau_fin côté serveur pour les cadeaux. Les comptes test voient Noël tout de suite. */
 let GIFT=null,giftInfo=null; // GIFT : cadeau de la partie en cours ; giftInfo : réponse du serveur (cadeaux restants)
-function giftRefresh(){if(!NOEL||!API||!API.gift)return;API.gift.status().then(r=>{giftInfo=r}).catch(()=>{giftInfo=null})}
+function giftRefresh(){if(!API||!API.gift)return;API.gift.status().then(r=>{giftInfo=r;
+  // testeur jeux : aperçu de Noël avant la date (les calques des fenêtres sont refaits au chargement des images)
+  if(r&&r.preview&&!NOEL){NOEL=true;for(const d in DECORS)DECORS[d].src='decor_'+d+'_noel.png'}}).catch(()=>{giftInfo=null})}
 giftRefresh();
 /* hauteur du traîneau dans le ciel, repère 360×640 (sous la barre du score) */
 const SKYY={bordels:60,chalons:54,boquette:64,cluns:92,birse:72};
@@ -1644,7 +1647,7 @@ function drawGift(t,ap){ // repère 180×320
 }
 function giftRow(){
   if(!GIFT)return '';
-  const v=GIFT.done==='ok'?(GIFT.res==='ok'?'attrapé · +1 booster':GIFT.res==='test'?'attrapé (compte test)':GIFT.res?GIFT.res:'attrapé…'):'raté';
+  const v=GIFT.done==='ok'?(GIFT.res==='ok'?'attrapé · +1 booster':GIFT.res==='test'?'attrapé (aperçu, sans booster)':GIFT.res?GIFT.res:'attrapé…'):'raté';
   return `<span style="color:#7dff9a">Cadeau</span><span id="egift" style="color:#7dff9a">${v}</span>`;
 }
 function setGiftRow(){const el=$('egift');if(el)el.outerHTML=giftRow().replace(/^<span[^>]*>Cadeau<\/span>/,'')}
