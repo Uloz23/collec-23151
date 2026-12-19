@@ -303,6 +303,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div class="top"><h2>Bilan</h2><button class="btn" id="st-refresh" type="button">Actualiser</button></div>
       <p class="muted">Visible seulement ici. Les comptes test ne sont pas comptés.</p>
       <div id="st-body"><p class="muted">Chargement…</p></div>
+      <div class="stgroup" id="st-rare"></div>
     </section>
 
     <!-- Réglages -->
@@ -609,7 +610,27 @@ const cname = (n, r) => `<span class="pseudo" style="font-size:17px">${esc(n ?? 
 const vname = v => v && v !== "normale" ? ` <span class="muted">(${esc(VAR[v] ?? v)})</span>` : "";
 const split = (obj, labels, order) => Object.entries(obj).sort((a, b) => (order ? order.indexOf(a[0]) - order.indexOf(b[0]) : b[1] - a[1]))
   .map(([k, n]) => `<span class="chip">${esc(labels[k] ?? k)} <b>${n}</b></span>`).join(" ") || `<span class="muted">–</span>`;
+// Les usinées : chaque exemplaire (carte, numéro, qui l'a tirée, quand, qui l'a aujourd'hui) et les cartes bloquées
+async function loadRareStats() {
+  const box = $("st-rare");
+  const { data, error } = await SB.rpc("rare_list");
+  if (error) return box.innerHTML = /rare_list/.test(error.message) ? "" : `<p class="status bad">Usinées : ${esc(error.message)}</p>`;
+  if (!cards.length) await loadCards();
+  const rows = (data || []).slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const days = settings && settings.rare_lock_days != null ? +settings.rare_lock_days : 30;
+  const name = id => (cards.find(c => c.id === id) || {}).name || `carte ${id}`;
+  const dd = t => new Date(t).toLocaleDateString("fr-FR");
+  const last = {}; rows.forEach(x => { if (!last[x.card_id] || Date.parse(x.at) > Date.parse(last[x.card_id])) last[x.card_id] = x.at; });
+  const locked = Object.entries(last).map(([id, at]) => ({ id: +id, until: Date.parse(at) + days * 864e5 })).filter(x => x.until > Date.now()).sort((a, b) => a.until - b.until);
+  box.innerHTML = `<h2>◆ Usinées</h2>
+    <div class="stats">${tile(rows.length, "exemplaires")}${tile(new Set(rows.map(x => x.card_id)).size, "cartes différentes")}${tile(rows.filter(x => x.owner !== x.by).length, "ont changé de main")}${tile(locked.length, "cartes bloquées")}</div>
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Carte</th><th>N°</th><th>Tirée par</th><th>Le</th><th>L'a aujourd'hui</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td>${esc(name(x.card_id))}</td><td>${x.num}</td><td>${esc(x.by)}</td><td>${dd(x.at)}</td><td>${x.owner === x.by ? esc(x.owner) : `<b>${esc(x.owner)}</b> ⇄`}</td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="muted">Aucune usinée tirée pour l'instant.</p>`}
+    ${locked.length ? `<p class="muted" style="margin-top:10px">Bloquées (ne peuvent pas ressortir en usinée) : ${locked.map(x => `${esc(name(x.id))} jusqu'au ${new Date(x.until).toLocaleDateString("fr-FR")}`).join(" · ")}</p>` : ""}`;
+}
 async function loadStats() {
+  loadRareStats();
   const { data, error } = await SB.rpc("admin_stats");
   if (error) return $("st-body").innerHTML = `<p class="status bad">Erreur : ${esc(error.message)}${/admin_stats/.test(error.message) ? " (installe la mise à jour SQL n° 10)" : ""}</p>`;
   const t = data.trades, b = data.boosters, tot = Object.values(b.by_rarity).reduce((a, n) => a + n, 0) || 1;
