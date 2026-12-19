@@ -728,7 +728,7 @@ async function showWeekly(){
   const B=WEEK.board||[];
   h+=`<div class="blist">${B.length?'<ol>'+B.slice(0,10).map(r=>`<li class="${r.me?'me':''}"><span>${esc(r.pseudo)}</span><span>${fmtN(r.score)} <span class="a">${r.accuracy!=null?(+r.accuracy).toFixed(1)+' %':''}</span></span></li>`).join('')+'</ol>':'<p>Personne n\'a encore joué cette semaine : à toi l\'honneur !</p>'}</div>`;
   const myi=B.findIndex(r=>r.me);if(myi>=10)h+=`<div class="wmeta">Toi : ${myi+1}e · ${fmtN(B[myi].score)}</div>`;
-  h+=`<div class="wrules">80 % de précision : 1 booster. Meilleur score dimanche soir : ${EV&&+EV.usinee>0?'5 boosters et une usinée garantie':'5 boosters dont un god pack'} (ex aequo : tous gagnent).</div>`;
+  h+=`<div class="wrules">80 % de précision : 1 booster.<br>Meilleur score dimanche soir : ${EV&&+EV.usinee>0?'5 boosters et une usinée garantie':'5 boosters dont un god pack'}.</div>`;
   $('wbox').innerHTML=h;$('wplay').hidden=false;
 }
 async function playWeekly(){
