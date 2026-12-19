@@ -1630,7 +1630,7 @@ function giftHit(l,t){
   spark(LX[l],HITY,24,130,['#fff6d0','#ffd23c','#2bc28e','#e8603a']);spark(LX[l],HITY,10,80,['#ffffff','#ffe066']);
   jingle();
   if(API&&API.gift){const tk=weeklyMode?'semaine':TK(dec,ver,diff);
-    API.gift.claim(tk).then(r=>{GIFT&&(GIFT.res=r.test?'test':'ok');giftInfo=r;setGiftRow()}).catch(e=>{GIFT&&(GIFT.res=String(e&&e.message||'erreur'));setGiftRow()})}
+    API.gift.claim(tk).then(r=>{GIFT&&(GIFT.res=r.test?'test':'ok');giftInfo=r;setGiftRow();if(state==='play')banner={txt:r.test?'Aperçu : pas de booster':'+1 booster !',t:0}}).catch(e=>{GIFT&&(GIFT.res=String(e&&e.message||'erreur'));setGiftRow()})}
   return true;
 }
 function jingle(){if(!actx)return;const t=actx.currentTime;[1568,2093,2637,3136].forEach((f,i)=>{const o=actx.createOscillator(),gn=actx.createGain();
