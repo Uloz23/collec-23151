@@ -42,6 +42,9 @@
 /* Fond dégradé sur un calque fixe à part : un fond « fixed » obligeait le téléphone à tout repeindre à chaque défilement */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-2), var(--bg) 70%); transform: translateZ(0); }
 /* Pendant le défilement, les reflets animés des cartes de l'album sont mis en pause */
+/* pendant un jeu, l'appli derrière n'est plus dessinée (moins de travail pour les petits téléphones) */
+html.in-game .head, html.in-game .page, html.in-game .tabbar { visibility: hidden; }
+html.in-game body::before { display: none; }
 html.scrolling .album .card *, html.scrolling .album .card *::before, html.scrolling .album .card *::after, html.scrolling .album .card::before, html.scrolling .album .card::after { animation-play-state: paused !important; }
 [hidden] { display: none !important; }
 body {
@@ -2274,7 +2277,7 @@ async function openGame(g) {
   curGame = { g, def: null, home: true }; $("game-quit").textContent = "Quitter";
   $("game-title").textContent = g.name;
   const root = $("game-root"); root.innerHTML = `<div class="game-msg">Chargement…</div>`;
-  $("game-ov").hidden = false; document.body.style.overflow = "hidden";
+  $("game-ov").hidden = false; document.body.style.overflow = "hidden"; document.documentElement.classList.add("in-game");
   try { history.pushState({ jeu: g.id }, ""); } catch (e) {}   // la touche « retour » du téléphone reste dans le jeu
   try {
     if (!GAME_DEFS[g.id]) await loadScript(`jeux/${g.id}/jeu.js?v=${encodeURIComponent(g.settings && g.settings.version || "1")}`);
@@ -2292,7 +2295,7 @@ function closeGame(fromBack) {
   if (!fromBack) try { if (history.state && history.state.jeu) history.back(); } catch (e) {}
   try { curGame.def && curGame.def.stop && curGame.def.stop(); } catch (e) { console.error(e); }
   const dirty = curGame.dirty;
-  curGame = null; if (dirty) renderAll(); $("game-root").innerHTML = ""; $("game-ov").hidden = true; document.body.style.overflow = "";
+  curGame = null; if (dirty) renderAll(); $("game-root").innerHTML = ""; $("game-ov").hidden = true; document.body.style.overflow = ""; document.documentElement.classList.remove("in-game");
   renderGames(); loadDefiCounts(true);
 }
 $("game-quit").addEventListener("click", () => {

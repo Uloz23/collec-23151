@@ -203,6 +203,8 @@ button.defi{background:#3a0f12;border-color:#ff7a5c;color:#ffd9cc;position:relat
       <span>Augmente-le si tu tapes toujours trop tard (écouteurs Bluetooth surtout)</span>
     </label>
     <div class="row"><button id="vib">Vibrations : oui</button></div>
+    <div class="row"><button id="fx">Effets : automatiques</button></div>
+    <p id="fxmsg" style="font-size:12px;opacity:.75;margin:-4px 0 6px">Automatiques : le jeu allège les effets si ton téléphone n'arrive pas à suivre.</p>
     <div class="row"><button id="reset">Effacer la progression</button></div>
     <p id="resetmsg"></p>
     <button id="tback">Retour</button>
@@ -1031,7 +1033,17 @@ function toMenu(){stopAudio();if(actx)actx.resume();$('paused').hidden=true;$('e
   if(defiMode){showDefis();return}
   step='diff';screen('menu');showMenu();}
 
+/* Effets légers, pour les téléphones moins puissants : moins d'étincelles, moins de neige, pas de traînée derrière le traîneau.
+   « auto » : le jeu mesure la fluidité pendant une partie et passe en léger s'il n'arrive pas à suivre (et s'en souvient). */
+let FXM='auto',LITE=false;try{FXM=localStorage.getItem('gh_fx')||'auto';LITE=FXM==='leger'||(FXM==='auto'&&localStorage.getItem('gh_fx_auto')==='1')}catch(e){}
+const fxTxt=()=>'Effets : '+(FXM==='complet'?'complets':FXM==='leger'?'légers':'automatiques'+(LITE?' (légers)':''));
+let fxN=0,fxSum=0;
+function fxWatch(dt){ // en partie seulement, une fois que tout est chargé
+  if(FXM!=='auto'||LITE)return;fxN++;if(fxN<60)return;fxSum+=dt;
+  if(fxN>=240){if(fxSum/(fxN-60)>.024){LITE=true;try{localStorage.setItem('gh_fx_auto','1')}catch(e){}}fxN=0;fxSum=0}
+}
 function spark(x,y,n,v,cols){
+  if(LITE){n=Math.ceil(n/2);if(parts.length>140)return}
   for(let i=0;i<n;i++){
     const a=-Math.PI/2+(Math.random()-.5)*2.4,s=30+Math.random()*v;
     parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.3+Math.random()*.35,g:260,c:cols[Math.floor(Math.random()*cols.length)]});
@@ -1110,9 +1122,10 @@ $('hweek').onclick=showWeekly;$('wplay').onclick=playWeekly;$('wback').onclick=(
 $('hboards').onclick=()=>showBoards(true);$('bback').onclick=boardsBack;
 if(GUEST){$('hweek').classList.add('lock');$('hboards').classList.add('lock');$('hdefi').classList.add('lock');$('hweek').onclick=$('hboards').onclick=$('hdefi').onclick=()=>{screen('weekly');$('wplay').hidden=true;$('wbox').innerHTML='<p>Le chant de la semaine, les défis et les classements de la fam\'s sont réservés aux joueurs qui ont créé leur collec\'.</p><p>Crée-la depuis la page des jeux : tu garderas ta progression.</p>'}}
 
-$('hplay').onclick=()=>{step='songs';screen('menu');showMenu()};$('hscores').onclick=()=>{sSong=null;showScores()};$('hset').onclick=()=>{screen('settings');$('vib').textContent='Vibrations : '+(vib?'oui':'non');$('resetmsg').textContent=''};
+$('hplay').onclick=()=>{step='songs';screen('menu');showMenu()};$('hscores').onclick=()=>{sSong=null;showScores()};$('hset').onclick=()=>{screen('settings');$('vib').textContent='Vibrations : '+(vib?'oui':'non');$('fx').textContent=fxTxt();$('resetmsg').textContent=''};
 $('mback').onclick=()=>{if(step==='diff'){step='ver';showMenu()}else if(step==='ver'){step='songs';showMenu()}else screen('home')};
 $('sback').onclick=scoresBack;$('tback').onclick=()=>screen('home');
+$('fx').onclick=()=>{FXM=FXM==='auto'?'leger':FXM==='leger'?'complet':'auto';LITE=FXM==='leger';try{localStorage.setItem('gh_fx',FXM);localStorage.removeItem('gh_fx_auto')}catch(e){}$('fx').textContent=fxTxt()};
 $('vib').onclick=()=>{vib=!vib;if(vib)buzz(150);try{localStorage.setItem('gh_vib',vib?'1':'0')}catch(e){}$('vib').textContent='Vibrations : '+(vib?'oui':'non')};
 let resetArm=false;$('reset').onclick=()=>{
   if(!resetArm){resetArm=true;$('reset').textContent='Confirmer l’effacement';$('resetmsg').textContent=API?'Les déblocages seront perdus (tes records restent au classement)':'Records et déblocages seront perdus';return}
@@ -1584,7 +1597,7 @@ function drawSled(dt){
   if(!sled)return;
   sled.x-=sled.v*dt;sledT+=dt;
   const x=Math.round(sled.x),y=Math.round(sled.y+Math.sin(sledT*2.2)*3);
-  if(Math.random()<dt*30)sled.trail.push({x:x+SLW-6,y:y+20+(Math.random()-.5)*6,a:1});
+  if(!LITE&&Math.random()<dt*30)sled.trail.push({x:x+SLW-6,y:y+20+(Math.random()-.5)*6,a:1});
   for(const s of sled.trail){s.a-=dt*1.1;s.y+=dt*4}
   sled.trail=sled.trail.filter(s=>s.a>0);
   for(const s of sled.trail){g.globalAlpha=s.a;fr(Math.round(s.x),Math.round(s.y),2,2,s.a>.6?'#fff6c8':'#ffd25a');if(s.a>.8){fr(Math.round(s.x)-2,Math.round(s.y),1,1,'#fff6c8');fr(Math.round(s.x)+3,Math.round(s.y),1,1,'#fff6c8')}}
@@ -1595,7 +1608,8 @@ function drawSled(dt){
 /* neige qui tombe, repère 360×640 */
 const FLAKES=Array.from({length:70},(_,i)=>({x:Math.random()*360,y:Math.random()*640,s:i%7===0?3:i%3===0?2:1,v:14+Math.random()*26,p:Math.random()*7}));
 function drawSnow(dt,tt){
-  for(const f of FLAKES){f.y+=f.v*dt;if(f.y>644){f.y=-4;f.x=Math.random()*360}
+  const nf=LITE?24:FLAKES.length;
+  for(let i=0;i<nf;i++){const f=FLAKES[i];f.y+=f.v*dt;if(f.y>644){f.y=-4;f.x=Math.random()*360}
     const x=Math.round(f.x+Math.sin(tt*.9+f.p)*6);g.globalAlpha=f.s===1?.55:.85;fr(x,Math.round(f.y),f.s,f.s,'#ffffff')}
   g.globalAlpha=1;
 }
@@ -1659,7 +1673,7 @@ function loop(ts){
   const WL=dec==='bordels'?BWIN:dec==='boquette'?QWIN:dec==='cluns'?KWIN:dec==='birse'?SWIN:CWIN2;
 
   if(state==='play'){
-    checkClock();giftTick(t);
+    checkClock();giftTick(t);fxWatch(dt);
     for(const n of notes){if(!n.j&&n.t<t-WIN.o){n.j='r';judge('r',n.c,n)}if(n.t>t)break}
     for(let l=0;l<3;l++){
       const n=holding[l];if(!n)continue;
