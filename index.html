@@ -1003,8 +1003,11 @@ function renderFilters() {
   menu("Rareté", rfilter,
     [[null, "Toutes"], ...RARITY_ORDER.filter(r => byT.some(c => c.rarity === r)).map(r => [r, `${RLABEL[r]} ${count(byT.filter(c => c.rarity === r))}`])],
     v => { rfilter = v; });
+  // l'usinée n'apparaît dans le filtre que si la collection regardée en contient au moins une
+  const hasRare = CARDS.some(c => OWN()[c.id + ":rarissime"]);
+  if (vfilter === "rarissime" && !hasRare) vfilter = null;
   menu("Version", vfilter,
-    [[null, "Toutes"], ...[["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ["rarissime", "Usinée"], ...(CARDS.some(c => c.maitreImg) ? [["maitre", "Maître"]] : [])].map(([v, l]) => [v, `${l} ${base.filter(c => OWN()[c.id + ":" + v]).length}`])],
+    [[null, "Toutes"], ...[["brillante", "Brillante"], ["textless", "Full art"], ["doree", "Dorée"], ...(hasRare ? [["rarissime", "Usinée"]] : []), ...(CARDS.some(c => c.maitreImg) ? [["maitre", "Maître"]] : [])].map(([v, l]) => [v, `${l} ${base.filter(c => OWN()[c.id + ":" + v]).length}`])],
     v => { vfilter = v; });
   if (filter !== "Tous" || rfilter || vfilter || sfilter) {
     const r = document.createElement("button"); r.type = "button"; r.className = "reset"; r.textContent = "✕ Tout afficher";
