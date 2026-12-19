@@ -133,8 +133,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 | 33 | maj-33-dorees-toutes-cartes | Dorées et full art tirées parmi toutes les cartes, sans distinction de rareté |
 | 34 | maj-34-series | Numéro de série des cartes (colonne `serie`, 1 = première fournée), affiché entouré en Zagots en bas à droite de la carte ; à l'installation, les brouillons passent en série 2 |
 | 35 | maj-35-rarissimes | Cartes rarissimes : table `rare_copies` (un exemplaire par ligne : numéro de tirage, qui l'a tirée, date, propriétaire), tirage dans `open_booster` (`rare_rate`, 1/300 par défaut), même carte bloquée `rare_lock_days` jours (30), échanges qui déplacent l'exemplaire, `rare_list()` |
+| 36 | maj-36-usinee-garantie | Usinée garantie (`players.rare_next`, `admin_rare_bless`), chance d'usinée plus forte dans un god pack (`rare_god_rate`, 1/20), indice temporaire (`rare_teaser_until`) |
 
-La prochaine mise à jour sera la **n° 36**.
+La prochaine mise à jour sera la **n° 37**.
 
 ## Cartes usinées (nom technique : rarissime)
 
@@ -142,6 +143,8 @@ La prochaine mise à jour sera la **n° 36**.
 - La place de la dédicace est tirée au hasard à partir de l'identifiant de la carte et du numéro d'exemplaire (même endroit sur tous les téléphones), en évitant le centre haut de l'image.
 - Rendu dans `carte.js` (`rareArtSVG`, `rareLive` pour la lumière qui suit le doigt, `rareWrite` pour la dédicace qui s'écrit).
 - Hors objectif de collection (« variantes sur N »). En duel, même effet que la carte normale.
+- Ouverture spéciale (`usinage.js`) : le booster devient un bloc d'acier, le joueur l'usine à la meuleuse (le doigt guide la meuleuse, étincelles, copeaux, sons générés, vibration), le couvercle tombe, le bloc se pose en bas et les cartes en sortent une par une ; l'usinée sort en dernier, chaude et fumante, puis se fait dédicacer.
+- Admin : usinée garantie (menu « Offrir » des joueurs), chance en god pack, indice affiché jusqu'à une date.
 
 ## Tester
 

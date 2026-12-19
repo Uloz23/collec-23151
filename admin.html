@@ -180,6 +180,7 @@ td.num { font-variant-numeric: tabular-nums; }
         <option value="booster">Des boosters (ajoutés à la réserve)</option>
         <option value="god">✨ God pack : le prochain booster, avec le motif comme message</option>
         <option value="discret">✨ God pack discret : le prochain booster, sans rien dire</option>
+        <option value="rare">◆ Usinée garantie : le prochain booster contiendra une usinée, sans rien dire</option>
       </select></label>
       <div class="row">
         <button class="btn primary" id="g-selected" type="button">Offrir aux joueurs cochés</button>
@@ -355,6 +356,8 @@ td.num { font-variant-numeric: tabular-nums; }
         <label for="s-wend">Fin du week-end<input id="s-wend" type="datetime-local"></label>
         <label for="s-god">God pack : 1 booster sur<input id="s-god" type="number" min="1"></label>
         <label for="s-rare">Usinée : 1 booster sur <small id="s-rare-cmp"></small><input id="s-rare" type="number" min="1"></label>
+        <label for="s-rgod">Usinée dans un god pack : 1 sur<input id="s-rgod" type="number" min="1"></label>
+        <label for="s-rteaser">Indice « de très rares boosters sortent de l'atelier » affiché jusqu'au<input id="s-rteaser" type="datetime-local"></label>
         <label for="s-rlock">Usinée : la même carte bloquée pendant (jours)<input id="s-rlock" type="number" min="0" max="365"></label>
         <label for="s-welcome">Boosters de bienvenue<input id="s-welcome" type="number" min="0" max="10"></label>
         <label for="s-fgw">Cadeau entre joueurs : 1 toutes les (min), pendant le week-end<input id="s-fgw" type="number" min="1"></label>
@@ -710,6 +713,12 @@ $("p-refresh").onclick = loadPlayers;
 $("p-all").onchange = e => document.querySelectorAll(".p-sel").forEach(c => c.checked = e.target.checked);
 async function gift(ids) {
   const mode = $("g-mode").value, n = parseInt($("g-count").value, 10) || 1;
+  if (mode === "rare") {
+    const { data, error } = await SB.rpc("admin_rare_bless", { p_ids: ids, p_count: n });
+    if (error) return say($("g-status"), "Erreur : " + (/admin_rare_bless/.test(error.message) ? "il manque la mise à jour n° 36." : error.message), false);
+    $("g-mode").value = "booster";
+    return say($("g-status"), `${n > 1 ? `Les ${n} prochains boosters` : "Le prochain booster"} de ${data} joueur${data > 1 ? "s" : ""} contiendr${n > 1 ? "ont chacun" : "a"} une usinée.`);
+  }
   if (mode !== "booster") {
     const { data, error } = await SB.rpc("admin_god_bless", { p_ids: ids, p_count: n, p_msg: mode === "god" ? $("g-reason").value.trim() : "", p_discret: mode === "discret" });
     if (error) return say($("g-status"), "Erreur : " + (/admin_god_bless/.test(error.message) ? "il manque la mise à jour n° 19." : error.message), false);
@@ -1125,6 +1134,8 @@ async function loadSettings() {
   $("s-wstart").value = toLocal(settings.weekend_start); $("s-wend").value = toLocal(settings.weekend_end);
   $("s-god").value = Math.round(1 / settings.god_rate); $("s-welcome").value = settings.welcome_gifts;
   $("s-rare").value = Math.round(1 / (settings.rare_rate || 1 / 300)); $("s-rlock").value = settings.rare_lock_days ?? 30;
+  $("s-rgod").value = Math.round(1 / (settings.rare_god_rate || .05));
+  $("s-rteaser").value = settings.rare_teaser_until ? toLocal(settings.rare_teaser_until) : "";
   // pour comparer : la chance d'avoir au moins une dorée dans un booster (approximative)
   { const d = +(settings.variants && settings.variants.doree) || 0, n = Array.isArray(settings.slots) ? settings.slots.length : 5, pb = 1 - Math.pow(1 - d, n);
     $("s-rare-cmp").textContent = pb > 0 ? `(une dorée sort environ 1 booster sur ${Math.round(1 / pb)})` : ""; }
@@ -1139,6 +1150,8 @@ $("s-save").onclick = async () => {
     weekend_start: new Date($("s-wstart").value).toISOString(), weekend_end: new Date($("s-wend").value).toISOString(),
     god_rate: 1 / Math.max(1, +$("s-god").value), welcome_gifts: +$("s-welcome").value,
     rare_rate: 1 / Math.max(1, +$("s-rare").value || 300), rare_lock_days: Math.max(0, Math.round(+$("s-rlock").value || 0)),
+    rare_god_rate: 1 / Math.max(1, +$("s-rgod").value || 20),
+    rare_teaser_until: $("s-rteaser").value ? new Date($("s-rteaser").value).toISOString() : null,
     free_gift_on: $("s-fgon").checked, special_any_card: $("s-sany").checked, trade_same_variant: $("s-tsame").checked, trade_free_variants: $("s-tfree").checked ? ["doree", "textless", "rarissime"] : [], free_gift_weekend_min: Math.max(1, +$("s-fgw").value || 60), free_gift_min: Math.max(1, +$("s-fgo").value || 1440) };
   const { error } = await SB.from("settings").update({ data }).eq("id", 1);
   if (error) return say($("s-status"), "Erreur : " + error.message, false);

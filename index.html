@@ -223,6 +223,36 @@ button { font: inherit; color: inherit; }
   background-image: radial-gradient(2px 2px at 12% 80%, #fff3c4, transparent), radial-gradient(1.5px 1.5px at 30% 30%, #ffe9a8, transparent), radial-gradient(2px 2px at 55% 70%, #fff, transparent), radial-gradient(1.5px 1.5px at 75% 20%, #ffd86b, transparent), radial-gradient(2px 2px at 90% 60%, #fff3c4, transparent), radial-gradient(1.5px 1.5px at 45% 95%, #ffe9a8, transparent);
   inset: 0 0 auto 0; height: 200vh; background-size: 100% 100vh; will-change: transform; animation: godrise 6s linear infinite; }
 #opening.godmode > * { position: relative; z-index: 1; }
+/* ---------- Ouverture « usinage » (booster qui contient une usinée) ---------- */
+.uz-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.uz-canvas.live { pointer-events: auto; touch-action: none; cursor: grab; }
+#opening .ov-top { position: relative; z-index: 6; }
+.pack.uz .pack-top, .pack.uz .pack-body { z-index: 1; }
+.pack.uz .pack-cut, .pack.uz .pack-halo { display: none; }
+.pack.uz .pack-top, .pack.uz .pack-body { transition: filter 1.1s ease, transform .9s cubic-bezier(.5,0,.8,.5), opacity .4s ease; }
+.pack.uz-steel .pack-top, .pack.uz-steel .pack-body { filter: grayscale(1) brightness(.5) contrast(1.35); }
+.pack.uz .pack-body::before, .pack.uz .pack-top::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 1.1s ease;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px, rgba(0,0,0,.12) 3px 4px, transparent 4px 6px), linear-gradient(135deg, rgba(255,255,255,.18), transparent 40%, rgba(255,255,255,.08) 70%, transparent); }
+.pack.uz-steel .pack-body::before, .pack.uz-steel .pack-top::before { opacity: 1; }
+.pack.uz-steel .pack-body::after { animation: none; opacity: 0; }
+.pack.uz-instant .pack-top, .pack.uz-instant .pack-top::before, .pack.uz-instant .pack-body, .pack.uz-instant .pack-body::before { transition-property: transform, opacity; }
+.pack.uz-instant .pack-top { transition: none !important; }
+.pack.uz-capoff .pack-top { transform: translate(-70%, 420%) rotate(-75deg); opacity: 0; transition: transform 1.1s cubic-bezier(.5,0,.8,.6), opacity .4s ease .7s; }
+.pack.uz-bodyoff .pack-body { transform: translateY(170%); opacity: 0; transition: transform .9s cubic-bezier(.5,0,.8,.5), opacity .3s ease .6s; }
+/* Distribution : le bloc d'acier reste en bas, les cartes en sortent une par une */
+#ov-stage.uz-mode { overflow: hidden; }
+#ov-stage.uz-mode > .pack, #ov-stage.uz-mode > .deal { grid-area: 1 / 1; }
+#ov-stage.uz-mode > .pack { z-index: 3; transition: translate .8s cubic-bezier(.2,.8,.25,1), scale .8s cubic-bezier(.2,.8,.25,1); }
+#ov-stage.uz-mode > .deal { z-index: 2; animation: uzOut .8s cubic-bezier(.2,.8,.3,1); }
+#ov-stage.uz-mode > .deal.out { animation: dealOut .35s ease-in forwards; }
+@keyframes uzOut { from { transform: translateY(78%) scale(.82); } to { transform: none; } }
+#ov-stage.uz-mode > .pack.uz-out { translate: 0 0 !important; scale: 1 !important; }
+.uz-card { position: absolute; left: 5%; width: 90%; top: 18%; z-index: 0; transition: top 1.7s cubic-bezier(.2,.8,.25,1), transform .8s cubic-bezier(.2,.8,.25,1); }
+.pack.uz-rise .uz-card { top: -40%; }
+.pack.uz-out .uz-card { top: 9%; transform: scale(1.18); }
+.uz-heat { position: absolute; inset: 0; border-radius: 4.6% / 3.3%; pointer-events: none; mix-blend-mode: screen; opacity: 1; transition: opacity 3.4s ease;
+  background: linear-gradient(rgba(255,120,40,.5), rgba(255,80,20,.12) 40%, rgba(255,60,10,.4)); box-shadow: 0 0 30px 8px rgba(255,120,40,.85), inset 0 0 40px rgba(255,110,30,.8); }
+.pack.uz-cool .uz-heat { opacity: 0; }
 @keyframes godframe { from { opacity: .45; } to { opacity: 1; } }
 @keyframes godrise { from { transform: translateY(0); } to { transform: translateY(-100vh); } }
 #opening.godmode .ov-count { color: #ffe9a8; text-shadow: 0 0 10px rgba(255,200,80,.9); font-weight: 700; }
@@ -426,6 +456,8 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
 .install { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; padding: 10px 12px 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(241,223,174,.05); }
 .install-txt { flex: 1; text-align: left; font-family: var(--f-body); font-size: 14px; line-height: 1.35; color: var(--gold-soft); }
 .install-txt b { color: var(--gold); }
+.install.tease { border-color: rgba(150,160,190,.45); background: linear-gradient(110deg, rgba(110,115,124,.16), rgba(20,22,26,.4) 60%, rgba(110,115,124,.12)); }
+.install.tease .install-txt { color: #d9dde3; font-style: italic; }
 .install-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
 .trades { display: block; }
 .trades-sum { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(241,223,174,.04); }
@@ -528,6 +560,10 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
       <span class="install-txt" id="install-txt">Garde la Collec' sur ton écran d'accueil, comme une appli.</span>
       <button class="btn-ghost" id="install-go" type="button" hidden>Ajouter</button>
       <button class="install-x" id="install-x" type="button" aria-label="Masquer">✕</button>
+    </div>
+    <div class="install tease" id="rare-tease" hidden>
+      <span class="install-txt">⚙ Il paraît que de très rares boosters sortent tout droit de l'atelier…</span>
+      <button class="install-x" id="rt-x" type="button" aria-label="Masquer">✕</button>
     </div>
     <div class="install" id="notif-invite" hidden>
       <span class="install-txt">🔔 Être prévenu quand ta réserve est pleine ?</span>
@@ -767,6 +803,7 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
 })();
 </script>
 <script src="carte.js?v=12"></script>
+<script src="usinage.js?v=1"></script>
 <script>
 (() => {
 /* ================= Données : tout vient de la base Supabase ================= */
@@ -788,7 +825,7 @@ const VORDER = ["normale", "brillante", "textless", "doree", "rarissime"];
 const VLABEL = { normale: "Normale", brillante: "Brillante", textless: "Full art", doree: "Dorée", rarissime: "Usinée", maitre: "Maître" };
 // « la dorée », mais « l'usinée »
 const laV = v => /^[aeiouéèêh]/i.test(VLABEL[v]) ? "l'" + VLABEL[v].toLowerCase() : "la " + VLABEL[v].toLowerCase();
-const score = p => RANK[p.card.rarity] * 10 + (p.card.rarity === "gadz" ? 5 : 0) + VORDER.indexOf(p.variant) * 12;
+const score = p => RANK[p.card.rarity] * 10 + (p.card.rarity === "gadz" ? 5 : 0) + VORDER.indexOf(p.variant) * 12 + (p.variant === "rarissime" ? 1000 : 0); // l'usinée toujours en dernier
 
 const media = path => !path ? null : /^(https?|data|blob):/.test(path) ? path : `${CFG.url}/storage/v1/object/public/${CFG.bucket}/${path}`;
 // Ordre de l'album : par type ; les Gadz du plus jeune au plus ancien (selon la prom's) ; les autres de la moins rare à la plus rare, puis par ordre alphabétique.
@@ -812,6 +849,7 @@ async function loadCards() {
   TRADE_SAME = !(st && st.data && st.data.trade_same_variant === false);
   if (st && st.data && Array.isArray(st.data.trade_groups)) TRADE_GROUPS = st.data.trade_groups;
   if (st && st.data && Array.isArray(st.data.trade_free_variants)) TRADE_FREE = st.data.trade_free_variants;
+  RARE_TEASER = st && st.data && st.data.rare_teaser_until ? Date.parse(st.data.rare_teaser_until) : 0;
   // Une carte dépubliée dans l'admin disparaît pour les joueurs (album, compteurs, échanges), même si quelqu'un l'a déjà
   // Les cartes hors-série (gagnées dans les jeux) sont à part : ni dans les boosters, ni dans les totaux
   const pub = cards.filter(c => c.published !== false).map(mapCard);
@@ -915,6 +953,13 @@ async function refreshState(auto) {
 // Le dessin des cartes est partagé avec le jeu (carte.js / carte.css)
 const { shade, ART, esc, pad, pOf, textSize, textboxHTML, GADZ_DEFAULT, photoOf, sparklesHTML, cardEl: cardEl0, backEl, rareLive, rareWrite, rareLight } = window.CarteRendu({ total: () => CARDS.length, hasAudio: c => hasAudio(c), RLABEL });
 const $ = id => document.getElementById(id);
+/* ---------- Indice temporaire sur les usinées (sans trop en dire) ---------- */
+let RARE_TEASER = 0;
+function renderTease() {
+  let off = false; try { off = localStorage.getItem("collec23151-tease") === String(RARE_TEASER); } catch (e) {}
+  $("rare-tease").hidden = !TOKEN || !RARE_TEASER || Date.now() > RARE_TEASER || off;
+}
+$("rt-x").addEventListener("click", () => { try { localStorage.setItem("collec23151-tease", String(RARE_TEASER)); } catch (e) {} renderTease(); });
 /* ---------- Rarissimes : les exemplaires (dédicace : qui l'a tirée, n° de tirage, date) ---------- */
 let RARE = [];
 async function loadRare() { try { RARE = await rpc("rare_list", {}) || []; } catch (e) { RARE = []; } }
@@ -1068,7 +1113,7 @@ function renderReserve() {
 function renderLegend() {
   $("legend").innerHTML = ["gadz", ...RORDER].map(r => `<li><span class="rarity rl-${r}" aria-hidden="true"></span>${RLABEL[r]}</li>`).join("");
 }
-function renderAll() { renderInstall(); renderFreeGift(); if (TOKEN && $("fg-who").options.length < 2) loadGiftList(); renderReserve(); renderProgress(); renderAlbumIfChanged(); if (!$("page-fams").hidden) renderBoard(); }
+function renderAll() { renderTease(); renderInstall(); renderFreeGift(); if (TOKEN && $("fg-who").options.length < 2) loadGiftList(); renderReserve(); renderProgress(); renderAlbumIfChanged(); if (!$("page-fams").hidden) renderBoard(); }
 // L'album (des dizaines de cartes) n'est redessiné que si la collection a changé : redessiner pour rien faisait ramer la page
 let albumKey = "";
 function renderAlbumIfChanged() {
@@ -1334,6 +1379,7 @@ $("ov-stage").addEventListener("pointercancel", e => endCut(e, true));
 
 function tearPack(dir = 1) {
   if (!session || session.phase !== "pack") return;
+  if (session.pulls.some(p => p.variant === "rarissime") && window.Usinage && !session.usined) return startUsinage();
   // Booster spécial (textless ou dorée dedans) : il tourbillonne et s'illumine avant de s'ouvrir
   const special = session.pulls.some(p => p.variant === "doree" || p.variant === "rarissime") ? "gold" : session.pulls.some(p => p.variant === "textless") ? "tl" : null;
   if (special && !session.spun) {
@@ -1372,25 +1418,62 @@ function tearPack(dir = 1) {
   }
   setTimeout(() => { if (session) { session.phase = "cards"; dealNext(); } }, session.god ? 1700 : 900);
 }
+// Booster avec une usinée : le joueur usine le bloc d'acier ; les cartes normales sortent d'abord,
+// et l'usinée, très rare, sort du bloc en dernier
+function startUsinage() {
+  session.usined = true; session.phase = "usinage";
+  const pk = $("ov-stage").querySelector(".pack"); pk.style.setProperty("--cut", "0%");
+  $("ov-count").textContent = "Booster · 23-151";
+  setHint("Ce booster sort de l'atelier…", "big");
+  Usinage.run({ pack: pk, ac, buzz: p2 => buzz(p2), hint: setHint,
+    onOpened: () => { if (!session) return; session.block = pk; $("ov-stage").classList.add("uz-mode"); uzLayout();
+      setTimeout(() => { if (session) { session.phase = "cards"; dealNext(); } }, 750); } });
+}
+// Le bloc d'acier se pose en bas de l'écran ; la carte du moment se place juste au-dessus
+function uzLayout() {
+  const st = $("ov-stage"), pk = session && session.block; if (!pk || !st.contains(pk)) return;
+  const S = st.clientHeight, ph = pk.offsetHeight, top = S - ph * .9 * .42;
+  const dy = Math.round(top - ((S - ph) / 2 + ph * .05)); pk.dataset.uzTy = dy; pk.style.translate = `0 ${dy}px`; pk.style.scale = ".9";
+  const d = st.querySelector(".deal:not(.out)"); if (!d) return;
+  const w = Math.min(290, st.clientWidth * .72, (top - 8) * 63 / 88), h = w * 88 / 63;
+  d.style.width = w + "px"; d.style.top = Math.round((top - 8 - h) - (S - h) / 2) + "px";
+}
+function emergeUsinee(p) {
+  session.phase = "usinage";
+  const st = $("ov-stage"); st.querySelectorAll(".deal").forEach(e => e.remove());
+  const pk = session.block;
+  const el = cardEl(p.card, "rarissime", false, p.copy);
+  const rv = el.querySelector(".rr-rv"); if (rv) rv.setAttribute("width", "0"); // la dédicace s'écrira à la fin
+  $("ov-count").textContent = `Carte ${session.i + 1} / ${session.pulls.length}`;
+  setHint("Il reste quelque chose dans le bloc…", "big");
+  Usinage.emerge({ pack: pk, card: el, ac, buzz: p2 => buzz(p2),
+    write: () => { rareLive(el); rareWrite(el, 0); },
+    onReady: () => { if (!session) return; session.phase = "usined"; setHint("◆ Une usinée, une carte très rare ! Touche pour continuer", "big mythic"); } });
+}
 function setHint(t, cls = "") { const h = $("ov-hint"); h.className = "ov-hint " + cls; h.textContent = t; }
 function advance() {
   if (!session) return;
   if (swiped) { swiped = false; return; }
   if (session.phase === "pack") return tearPack(1);
+  if (session.phase === "usined") { Usinage.stop(); return showSummary(); }
   if (session.phase !== "cards") return;
   const cur = $("ov-stage").querySelector(".deal");
   const flip = cur && cur.querySelector(".flip");
   if (flip && !flip.classList.contains("flipped")) return reveal(cur);
-  if (session.i >= session.pulls.length - 1) return showSummary();
+  if (session.i >= lastDeal()) return showSummary();
   session.phase = "moving";
   cur.classList.add("out");
   setTimeout(() => { session.phase = "cards"; dealNext(); }, 300);
 }
+// Dernière carte à distribuer (l'usinée déjà sortie de l'atelier n'est pas redistribuée)
+const lastDeal = () => session.pulls.length - 1;
 function dealNext() {
   stopCardAudio();
   session.i++;
+  if (!session.pulls[session.i]) return showSummary();
+  if (session.usined && session.pulls[session.i].variant === "rarissime") return emergeUsinee(session.pulls[session.i]);
   const p = session.pulls[session.i], st = $("ov-stage");
-  st.innerHTML = "";
+  if (session.block && st.contains(session.block)) st.querySelectorAll(".deal").forEach(e => e.remove()); else st.innerHTML = "";
   const d = document.createElement("div");
   const r = RANK[p.card.rarity];
   d.className = "deal" + (r === 3 ? " g-mythique" : r === 2 ? " g-rare" : "");
@@ -1402,6 +1485,7 @@ function dealNext() {
   d.append(burst, f);
   st.appendChild(d);
   $("ov-count").textContent = session.god ? `✨ God pack · ${session.i + 1}/${session.pulls.length}` : `Carte ${session.i + 1} / ${session.pulls.length}`;
+  if (session.block) { uzLayout(); sfx.flip(); }
   setHint(r >= 2 ? "Ça brille… touche ou glisse pour retourner" : "Touche ou glisse pour retourner la carte");
 }
 function reveal(d) {
@@ -1423,12 +1507,14 @@ function reveal(d) {
   if (p.variant !== "normale") parts.push(VLABEL[p.variant] + " !");
   if (r === 3) parts.push("Mythique !"); else if (r === 2) parts.push("Rare !");
   if (p.newCard) parts.push("Nouvelle carte");
-  const last = session.i >= session.pulls.length - 1;
+  const last = session.i >= lastDeal();
   setTimeout(() => setHint(parts.length ? parts.join(" · ") : (last ? "Touche ou glisse pour voir le résumé" : "Touche ou glisse pour la suivante"),
     (r === 3 || p.variant !== "normale") ? "big mythic" : r === 2 || p.newCard ? "big" : ""), 380);
 }
 function showSummary() {
   if (!session) return;
+  if (window.Usinage) Usinage.stop();
+  $("ov-stage").classList.remove("uz-mode");
   session.phase = "summary";
   $("ov-skip").hidden = true;
   $("ov-count").textContent = session.god ? "✨ Ton god pack ✨" : "Ton booster";
@@ -1457,11 +1543,11 @@ function showSummary() {
   st.appendChild(box);
   const nNew = session.pulls.filter(p => p.newCard).length;
   const rr = session.pulls.find(p => p.variant === "rarissime");
-  if (rr) setHint(`◆ Une usinée ! ${rr.card.name}${rr.copy ? `, exemplaire n° ${rr.copy.num}` : ""}`, "big mythic");
+  if (rr) setHint(`◆ Une usinée, très rare ! ${rr.card.name}${rr.copy ? `, exemplaire n° ${rr.copy.num}` : ""}`, "big mythic");
   else setHint(nNew ? `${nNew} nouvelle${nNew > 1 ? "s" : ""} carte${nNew > 1 ? "s" : ""} dans ta collec'` : "Que des doublons cette fois, ils comptent quand même", nNew ? "big" : "");
 }
 function closeOpening() {
-  stopCardAudio();
+  stopCardAudio(); if (window.Usinage) Usinage.stop(); $("ov-stage").classList.remove("uz-mode");
   session = null;
   $("opening").hidden = true;
   $("opening").classList.remove("godmode"); $("ov-msg").hidden = true;
@@ -1472,7 +1558,7 @@ function closeOpening() {
 }
 $("ov-stage").addEventListener("click", advance);
 $("ov-stage").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); advance(); } });
-$("ov-skip").addEventListener("click", showSummary);
+$("ov-skip").addEventListener("click", () => { if (session && session.phase === "usinage") return Usinage.skip(); if (window.Usinage) Usinage.stop(); showSummary(); });
 $("open-btn").addEventListener("click", () => { renderAll(); startOpening(); });
 
 /* ================= Visionneuse ================= */
