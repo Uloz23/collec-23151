@@ -79,7 +79,7 @@ function run(o) {
   cur = st;
   pack.classList.add("uz", "uz-steel");
   setTimeout(() => { if (cur !== st) return; S && S.thud(); o.buzz && o.buzz(120); st.shake = performance.now(); }, 950);
-  setTimeout(() => { if (cur !== st || st.phase !== "steel") return; st.phase = "cut"; cv.classList.add("live"); o.hint && o.hint("Usine-le ! Glisse le doigt le long du bord", "big"); st.hint = performance.now(); }, 1500);
+  setTimeout(() => { if (cur !== st || st.phase !== "steel") return; st.phase = "cut"; cv.classList.add("live"); o.hint && o.hint("Découpe le bloc ! Glisse le doigt le long du bord", "big"); st.hint = performance.now(); }, 1500);
   // Le doigt guide la meuleuse (n'importe où sur l'écran, seule la position horizontale compte)
   const move = e => { if (st.phase !== "cut") return; st.gtx = e.clientX; if (!st.motor && S) st.motor = S.grinder(); };
   const up = () => { st.gtx = null; };
@@ -151,7 +151,7 @@ function frame(st, g, now, dpr) {
     if (st.done >= 57) finishCut(st);
   }
   // rappel si le joueur ne fait rien
-  if (st.phase === "cut" && st.done === 0 && now - st.hint > 4500) { st.o.hint && st.o.hint("Glisse ton doigt de gauche à droite pour usiner le booster", "big"); st.hint = now + 1e9; }
+  if (st.phase === "cut" && st.done === 0 && now - st.hint > 4500) { st.o.hint && st.o.hint("Glisse ton doigt de gauche à droite pour découper le bloc", "big"); st.hint = now + 1e9; }
   // lueur de l'atelier
   const glowK = st.phase === "cut" ? clamp(st.done / 8) * (cutting ? 1 : .6) : st.phase === "cap" ? .6 : 0;
   if (glowK > 0) { const rg = g.createRadialGradient(st.gx, cutY, 0, st.gx, cutY, 320); rg.addColorStop(0, `rgba(255,140,40,${.22 * glowK})`); rg.addColorStop(1, "rgba(255,120,30,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H); }
