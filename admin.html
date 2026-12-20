@@ -1182,14 +1182,13 @@ const needZip = () => window.JSZip ? Promise.resolve() : (zipLoading = zipLoadin
 }));
 // l'image que l'usinée utilise : la full art, sinon la photo normale (rien pour les cartes sans photo)
 const reliefSource = c => c.photo_textless && c.photo_textless !== "none" ? c.photo_textless : c.photo_textless !== "none" ? c.photo_normale : null;
-const RELIEF_PROMPT = `Pour chaque image de ce zip, crée une carte de profondeur en niveaux de gris pour fabriquer un bas-relief usiné dans du métal.
-Traite les images une par une, et renvoie chaque résultat avec le même numéro suivi de -relief (par exemple 012.jpg donne 012-relief.png).
-- Blanc = le plus proche, noir = le plus éloigné. Pas de couleur, pas de lumière ni d'ombre : seulement la profondeur.
-- Garde exactement le même cadrage et les mêmes proportions que l'image d'origine.
-- Simplifie : silhouettes principales nettes et bien séparées du fond, formes lisses. Pas de texture de peau, de poils ni de cheveux fins.
-- Les visages en relief doux et naturel : nez, joues et front en avant, yeux à peine plus bas que les joues, jamais creusés en trous.
-- Le fond simplifié en quelques plans plats, plus sombres que les personnages.
+const RELIEF_PROMPT = `Pour chaque image de ce zip, crée une carte de hauteur en niveaux de gris pour un bas-relief peu profond, comme une médaille ou une pièce de monnaie.
+Traite chaque image séparément (une vraie génération d'image par image, pas un simple filtre), et renvoie un zip avec le même numéro suivi de -relief (par exemple 012.jpg donne 012-relief.png).
+- Blanc = le plus proche, noir = le fond. Seulement la hauteur : pas de lumière, pas d'ombre, pas de couleur.
+- Les personnages et les animaux en relief léger et lisse. Le fond plat et sombre, presque sans détails.
+- Les yeux doivent rester expressifs : pupilles et iris marqués par un léger creux, contour des paupières en fin relief. Jamais d'yeux vides ou lisses.
 - Pour les textes, logos ou objets : en relief net, légèrement en avant du fond.
+- Garde exactement le même cadrage et les mêmes proportions que l'image d'origine.
 `;
 $("x-zip").onclick = async () => {
   const log = $("x-log"), btn = $("x-zip"); btn.disabled = true;
