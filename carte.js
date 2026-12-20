@@ -96,32 +96,31 @@ function dedicationSVG(card, copy, u) {
   </g></g>`;
 }
 function rareArtSVG(card, copy, u) {
-  const src = fullSrc(card, u) || artDataUri(card, u);
+  const src = card.relief || fullSrc(card, u) || artDataUri(card, u);
   return `<svg class="rr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
-  <filter id="mt${u}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+  <filter id="mt${u}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${card.relief ? `
+    <!-- carte de profondeur (blanc = proche) : le relief est lu tel quel, comme un bas-relief fraisé dans l'acier -->
     <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>
-    <!-- niveaux automatiques : le contraste de chaque photo est étiré (réglé par rareLevels) -->
-    <feComponentTransfer in="lum" result="h"><feFuncA class="rr-lv" type="linear" slope="1.35" intercept="-.15"/></feComponentTransfer>
-    <feGaussianBlur in="h" stdDeviation="2" result="hb"/>
-    <!-- les détails (contours, visages, plis) comptent plus que les grandes zones claires ou sombres -->
-    <feGaussianBlur in="h" stdDeviation="16" result="lo"/>
-    <feComposite in="hb" in2="lo" operator="arithmetic" k1="0" k2="2.2" k3="-1.2" k4="0" result="det"/>
-    <feDiffuseLighting in="det" surfaceScale="5.5" diffuseConstant="1.1" lighting-color="#fff" result="diff"><feDistantLight class="rr-dl" azimuth="235" elevation="40"/></feDiffuseLighting>
-    <feSpecularLighting in="det" surfaceScale="5.5" specularConstant=".8" specularExponent="26" lighting-color="#fff" result="spec"><fePointLight class="rr-pl" x="170" y="150" z="320"/></feSpecularLighting>
-    <!-- teinte de l'acier : un peu de la photo d'origine pour garder les volumes (ombres et lumières) -->
-    <feColorMatrix in="diff" type="matrix" values="0.08 0 0 0 0  0 0.084 0 0 0  0 0 0.100 0 .005  0 0 0 1 0" result="metal0"/>
-    <feColorMatrix in="h" type="matrix" values="0 0 0 0.22 0  0 0 0 0.229 0  0 0 0 0.264 0  0 0 0 0 1" result="tone"/>
-    <feComposite in="metal0" in2="tone" operator="arithmetic" k1="0" k2="1" k3="1" k4="-.06" result="metal"/>
-    <feComposite in="spec" in2="metal" operator="arithmetic" k1="0" k2=".85" k3="1" k4="0" result="lit"/>
-    <!-- les contours sont creusés en sombre, comme des traits de gravure -->
-    <feConvolveMatrix in="hb" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" divisor="1" preserveAlpha="false" result="ed"/>
-    <feColorMatrix in="ed" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.5 0" result="edk"/>
-    <feGaussianBlur in="edk" stdDeviation=".5" result="edb"/>
-    <feComposite in="lit" in2="edb" operator="out" result="cut"/>
-    <feFlood flood-color="#050506" result="blk"/>
-    <feComposite in="blk" in2="edb" operator="in" result="lines"/>
-    <feComposite in="lines" in2="cut" operator="arithmetic" k1="0" k2=".7" k3="1" k4="0" result="eng"/>
-    <feComposite in="eng" in2="SourceGraphic" operator="in"/>
+    <feComponentTransfer in="lum" result="h"><feFuncA class="rr-lv" type="linear" slope="1" intercept="0"/></feComponentTransfer>
+    <feGaussianBlur in="h" stdDeviation="1.2" result="hb"/>
+    <feDiffuseLighting in="hb" surfaceScale="14" diffuseConstant="1.15" lighting-color="#fff" result="diff"><feDistantLight class="rr-dl" azimuth="235" elevation="36"/></feDiffuseLighting>
+    <feSpecularLighting in="hb" surfaceScale="14" specularConstant="1" specularExponent="30" lighting-color="#fff" result="spec"><fePointLight class="rr-pl" x="170" y="150" z="300"/></feSpecularLighting>
+    <feColorMatrix in="diff" type="matrix" values="0.36 0 0 0 0  0 0.375 0 0 0  0 0 0.42 0 .01  0 0 0 1 0" result="metal0"/>
+    <feColorMatrix in="h" type="matrix" values="0 0 0 0.16 0  0 0 0 0.166 0  0 0 0 0.19 0  0 0 0 0 1" result="tone"/>
+    <feComposite in="metal0" in2="tone" operator="arithmetic" k1="0" k2="1" k3="1" k4="-.10" result="metal"/>
+    <feComposite in="spec" in2="metal" operator="arithmetic" k1="0" k2=".8" k3="1" k4="0" result="lit"/>
+    <feComposite in="lit" in2="SourceGraphic" operator="in"/>` : `
+    <!-- sans carte de profondeur : relief deviné d'après la photo, adouci pour ne pas creuser les visages -->
+    <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>
+    <feComponentTransfer in="lum" result="h"><feFuncA class="rr-lv" type="linear" slope="1.2" intercept="-.08"/></feComponentTransfer>
+    <feGaussianBlur in="h" stdDeviation="2" result="hb"/><feGaussianBlur in="h" stdDeviation="16" result="lo"/>
+    <feComposite in="hb" in2="lo" operator="arithmetic" k1="0" k2="1.6" k3="-.6" k4="0" result="det"/>
+    <feDiffuseLighting in="det" surfaceScale="3" diffuseConstant="1" lighting-color="#fff" result="diff"><feDistantLight class="rr-dl" azimuth="235" elevation="48"/></feDiffuseLighting>
+    <feSpecularLighting in="det" surfaceScale="3" specularConstant=".7" specularExponent="26" lighting-color="#fff" result="spec"><fePointLight class="rr-pl" x="170" y="150" z="320"/></feSpecularLighting>
+    <feColorMatrix in="h" type="matrix" values="0 0 0 .62 .02  0 0 0 .64 .025  0 0 0 .72 .035  0 0 0 0 1" result="tone"/>
+    <feComposite in="tone" in2="diff" operator="arithmetic" k1=".6" k2=".4" k3="0" k4="-.02" result="metal"/>
+    <feComposite in="spec" in2="metal" operator="arithmetic" k1="0" k2=".8" k3="1" k4="0" result="lit"/>
+    <feComposite in="lit" in2="SourceGraphic" operator="in"/>`}
   </filter>
   <filter id="lg${u}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
     <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="l2"/>

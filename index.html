@@ -805,7 +805,7 @@ html.apercu body > :not(#apercu):not(script) { display: none !important; }
   add(`écran ${screen.width}×${screen.height} ×${devicePixelRatio} · ${navigator.userAgent.match(/(OPR|Edg|Chrome|Firefox)\/[\d.]+/g)?.join(" ") || ""}`);
 })();
 </script>
-<script src="carte.js?v=13"></script>
+<script src="carte.js?v=14"></script>
 <script src="usinage.js?v=2"></script>
 <script>
 (() => {
@@ -868,6 +868,7 @@ function mapCard(c) {
     // photo_textless = "none" : pas d'illustration en full art (on ne réutilise pas la photo paysage)
     photo: c.photo_textless === "none" ? (c.photo_normale ? { normale: media(c.photo_normale), textless: null, noFull: true } : null)
       : (c.photo_normale || c.photo_textless) ? { normale: media(c.photo_normale || c.photo_textless), textless: media(c.photo_textless || c.photo_normale) } : null,
+    relief: c.photo_relief ? media(c.photo_relief) : null,   // carte de profondeur pour les usinées
     audio: (c.audio_normale || c.audio_textless || c.audio_doree) ? { normale: media(c.audio_normale || c.audio_textless), textless: media(c.audio_textless), doree: media(c.audio_doree) } : null
   });
 }
