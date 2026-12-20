@@ -294,8 +294,15 @@ td.num { font-variant-numeric: tabular-nums; }
     <section class="panel" id="tab-import" hidden style="margin-top:14px">
       <h2>Import en masse</h2>
       <p class="muted">Sélectionne d'un coup tous les fichiers nommés par le <b>code</b> de la carte (affiché dans l'onglet Cartes) : <b>012.jpg</b> (photo normale), <b>012-textless.jpg</b> (full art), <b>012.mp3</b> (son), <b>012-textless.mp3</b> (remix pour la full art), <b>012-doree.mp3</b>. Les photos sont recadrées au centre si besoin.</p>
-      <label class="btn primary" style="text-align:center;justify-self:start">Choisir les fichiers<input type="file" id="i-files" multiple accept="image/*,audio/*" hidden></label>
+      <label class="btn primary" style="text-align:center;justify-self:start">Choisir les fichiers<input type="file" id="i-files" multiple accept="image/*,audio/*,.zip" hidden></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="i-asrelief"> Ces images sont des <b>reliefs d'usinée</b> (même si elles s'appellent 012.png)</label>
       <div class="list" id="i-log"></div>
+      <h2 style="margin-top:18px">Relief des usinées</h2>
+      <p class="muted">Pour qu'une usinée ressemble à un vrai bas-relief, chaque carte peut avoir une <b>carte de profondeur</b> (image en niveaux de gris : blanc = proche, noir = loin).
+      1) Télécharge le zip des images, 2) fais faire les cartes de profondeur (le prompt est dans le fichier LISEZ-MOI du zip), 3) renvoie-les ici avec « Choisir les fichiers » (nommées <b>012-relief.png</b>, ou coche la case au-dessus, ou directement le zip).</p>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="x-missing" checked> Seulement les cartes qui n'ont pas encore de relief</label>
+      <button class="btn" type="button" id="x-zip" style="justify-self:start">Télécharger le zip des images</button>
+      <div class="muted" id="x-log"></div>
     </section>
 
     <!-- Bilan (réservé à l'admin) -->
@@ -855,7 +862,7 @@ function renderCards() {
     return `<${tag} class="ctile${c.published ? "" : " off"}" ${c.published ? 'type="button"' : 'role="button" tabindex="0"'} data-id="${c.id}">${c.published ? "" : `<input type="checkbox" class="pick" data-id="${c.id}" aria-label="Publier ${esc(c.name)}"${draftPick.has(c.id) ? " checked" : ""}>`}
       <div class="thumb" style="${img ? `background-image:url('${img}')` : ""}">${img ? "" : "pas de photo"}</div>
       <span class="cn">${esc(c.name)}</span><span class="cm">${nums[c.id] ? "n° " + pad(nums[c.id]) : "—"} · code ${pad(c.id)} · ${esc(c.type)}${c.kind ? " – " + esc(c.kind) : ""} · ${esc(c.rarity)}${c.published ? "" : " · brouillon"}</span>
-      <span class="dots"><i class="dot${c.photo_normale ? " on" : ""}"></i><i class="dot${c.photo_textless ? " on" : ""}"></i><i class="dot${c.audio_normale ? " on" : ""}"></i></span>
+      <span class="dots"><i class="dot${c.photo_normale ? " on" : ""}"></i><i class="dot${c.photo_textless ? " on" : ""}"></i><i class="dot${c.audio_normale ? " on" : ""}"></i><i class="dot${c.photo_relief ? " on" : ""}" title="relief d'usinée"></i></span>
     </${tag}>`;
   };
   const shown = cards.filter(c => !q || c.name.toLowerCase().includes(q) || String(c.id) === q);
@@ -1118,17 +1125,40 @@ for (const [inp, field, suffix] of [["f-a-normale", "audio_normale", "son"], ["f
 
 /* ---------- Import en masse ---------- */
 $("i-files").onchange = async e => {
-  const files = [...e.target.files]; e.target.value = ""; const log = $("i-log"); log.innerHTML = "";
+  let files = [...e.target.files]; e.target.value = ""; const log = $("i-log"); log.innerHTML = "";
   const line = (t, ok) => { const d = document.createElement("div"); d.className = ok === undefined ? "" : ok ? "ok" : "bad"; d.textContent = t; log.appendChild(d); return d; };
+  // un zip (par exemple renvoyé par ChatGPT) : on prend les images qu'il contient
+  if (files.some(f => /\.zip$/i.test(f.name))) {
+    try { await needZip(); } catch (err) { line("Impossible de lire le zip : " + err.message, false); return; }
+    const out = [];
+    for (const f of files) {
+      if (!/\.zip$/i.test(f.name)) { out.push(f); continue; }
+      const z = await JSZip.loadAsync(f);
+      for (const ent of Object.values(z.files)) {
+        const n = ent.name.split("/").pop();
+        if (ent.dir || !/\.(jpe?g|png|webp)$/i.test(n) || n.startsWith(".")) continue;
+        out.push(new File([await ent.async("blob")], n, { type: /png$/i.test(n) ? "image/png" : "image/jpeg" }));
+      }
+    }
+    files = out; line(`Zip ouvert : ${files.length} image${files.length > 1 ? "s" : ""}.`);
+  }
+  const asRelief = $("i-asrelief").checked;
   if (!cards.length) await loadCards();
   let done = 0;
   for (const f of files) {
-    const m = /^(\d{1,3})(?:[-_ ](textless|doree|dorée|remix|2))?\.(jpe?g|png|webp|heic|mp3|m4a|wav|ogg)$/i.exec(f.name.trim());
+    const m0 = /^(\d{1,3})(?:[-_ ](textless|doree|dorée|remix|2)|[-_ ](relief|profondeur|depth)[^.]*)?\.(jpe?g|png|webp|heic|mp3|m4a|wav|ogg)$/i.exec(f.name.trim());
+    const m = m0 && [m0[0], m0[1], m0[2] || m0[3], m0[4]];
     if (!m) { line(`${f.name} : nom non reconnu, ignoré`, false); continue; }
     const id = +m[1], kind = (m[2] || "").toLowerCase(), ext = m[3].toLowerCase(), isAudio = /mp3|m4a|wav|ogg/.test(ext);
     if (!cards.some(c => c.id === id)) { line(`${f.name} : aucune carte n° ${id}`, false); continue; }
     const variant = kind === "doree" || kind === "dorée" ? "doree" : kind ? "textless" : "normale";
     const field = isAudio ? (variant === "doree" ? "audio_doree" : variant === "textless" ? "audio_textless" : "audio_normale") : (variant === "textless" ? "photo_textless" : "photo_normale");
+    if (!isAudio && (asRelief || /relief|profondeur|depth/.test(kind))) {
+      const l = line(`${f.name} → carte ${pad(id)} (relief d'usinée)…`);
+      try { await saveRelief(id, f); l.textContent = `${f.name} → carte ${pad(id)} (relief) ✓`; l.className = "ok"; done++; }
+      catch (err) { l.textContent = `${f.name} : erreur (${err.message})`; l.className = "bad"; }
+      continue;
+    }
     const l = line(`${f.name} → carte ${pad(id)} (${field.replace("_", " ")})…`);
     try {
       let blob = f, type = f.type || (isAudio ? "audio/mpeg" : "image/jpeg");
@@ -1143,6 +1173,61 @@ $("i-files").onchange = async e => {
   line(`Terminé : ${done} fichier${done > 1 ? "s" : ""} importé${done > 1 ? "s" : ""} sur ${files.length}.`, true);
   renderCards();
 };
+
+/* ---------- Relief des usinées : export des images en zip, import des cartes de profondeur ---------- */
+let zipLoading = null;
+const needZip = () => window.JSZip ? Promise.resolve() : (zipLoading = zipLoading || new Promise((res, rej) => {
+  const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+  sc.onload = res; sc.onerror = () => { zipLoading = null; rej(new Error("pas de connexion")); }; document.head.appendChild(sc);
+}));
+// l'image que l'usinée utilise : la full art, sinon la photo normale (rien pour les cartes sans photo)
+const reliefSource = c => c.photo_textless && c.photo_textless !== "none" ? c.photo_textless : c.photo_textless !== "none" ? c.photo_normale : null;
+const RELIEF_PROMPT = `Pour chaque image de ce zip, crée une carte de profondeur en niveaux de gris pour fabriquer un bas-relief usiné dans du métal.
+Traite les images une par une, et renvoie chaque résultat avec le même numéro suivi de -relief (par exemple 012.jpg donne 012-relief.png).
+- Blanc = le plus proche, noir = le plus éloigné. Pas de couleur, pas de lumière ni d'ombre : seulement la profondeur.
+- Garde exactement le même cadrage et les mêmes proportions que l'image d'origine.
+- Simplifie : silhouettes principales nettes et bien séparées du fond, formes lisses. Pas de texture de peau, de poils ni de cheveux fins.
+- Les visages en relief doux et naturel : nez, joues et front en avant, yeux à peine plus bas que les joues, jamais creusés en trous.
+- Le fond simplifié en quelques plans plats, plus sombres que les personnages.
+- Pour les textes, logos ou objets : en relief net, légèrement en avant du fond.
+`;
+$("x-zip").onclick = async () => {
+  const log = $("x-log"), btn = $("x-zip"); btn.disabled = true;
+  try {
+    await needZip(); if (!cards.length) await loadCards();
+    const list = cards.filter(c => reliefSource(c) && (!$("x-missing").checked || !c.photo_relief)).sort((a, b) => a.id - b.id);
+    if (!list.length) { log.textContent = "Aucune image à exporter."; return; }
+    const z = new JSZip(); let n = 0, bad = 0;
+    z.file("LISEZ-MOI.txt", "Collec' 23-151 : images pour les reliefs des usinées\n\nPrompt à donner :\n\n" + RELIEF_PROMPT +
+      "\nEnsuite, dans l'admin (Import en masse), choisis les fichiers 012-relief.png (ou un zip qui les contient).\n");
+    for (const c of list) {
+      log.textContent = `Préparation ${++n} / ${list.length}…`;
+      try { const r = await fetch(media(reliefSource(c))); if (!r.ok) throw 0; z.file(`${pad(c.id)}.jpg`, await r.blob()); }
+      catch (e) { bad++; }
+    }
+    log.textContent = "Compression…";
+    const blob = await z.generateAsync({ type: "blob" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `images-collec-23151-${new Date().toISOString().slice(0, 10)}.zip`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    log.textContent = `Zip prêt : ${n - bad} image${n - bad > 1 ? "s" : ""}${bad ? ` (${bad} illisible${bad > 1 ? "s" : ""})` : ""}.`;
+  } catch (err) { log.textContent = "Erreur : " + err.message; } finally { btn.disabled = false; }
+};
+// relief reçu : niveaux de gris, à la taille exacte de l'image d'origine (pour que le relief tombe pile dessus)
+async function saveRelief(id, file) {
+  const c = cards.find(x => x.id === id), img = await loadImage(file);
+  let w = img.width, h = img.height;
+  const src = c && reliefSource(c);
+  if (src) { try { const o = await loadImageUrl(media(src)); w = o.width; h = o.height; } catch (e) {} }
+  const k = Math.min(1, 1000 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const x = cv.getContext("2d");
+  // même recadrage que l'affichage si les proportions diffèrent un peu (centré)
+  const s = Math.max(w / img.width, h / img.height); x.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
+  const d = x.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const v = Math.round(.2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]); p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .92));
+  await setCardField(id, "photo_relief", await upload(blob, `${pad(id)}-relief`, "image/jpeg"));
+}
 
 /* ---------- Réglages ---------- */
 let settings = null;

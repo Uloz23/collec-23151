@@ -143,7 +143,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 | 40 | maj-40-podium | Chant de la semaine : 2e et 3e récompensés (3 et 2 boosters, réglage `weekly.podium`), colonne `game_weekly.podium` |
 
-La prochaine mise à jour sera la **n° 41**.
+| 41 | maj-41-relief-usinees | `cards.photo_relief` : carte de profondeur (blanc = proche) utilisée pour le rendu des usinées ; export zip et import dans l'admin (Import en masse) |
+
+La prochaine mise à jour sera la **n° 42**.
 
 ## Cartes usinées (nom technique : rarissime)
 
