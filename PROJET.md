@@ -145,7 +145,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 | 41 | maj-41-relief-usinees | `cards.photo_relief` : carte de profondeur (blanc = proche) utilisée pour le rendu des usinées ; export zip et import dans l'admin (Import en masse) |
 
-La prochaine mise à jour sera la **n° 42**.
+| 42 | maj-42-annonce-8h | Notification du chant de la semaine le lundi vers 8 h (`game_weekly.announced`, `_game_week_announce`, tâche `collec-semaine`) |
+
+La prochaine mise à jour sera la **n° 43**.
 
 ## Cartes usinées (nom technique : rarissime)
 
