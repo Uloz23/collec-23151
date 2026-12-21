@@ -17,7 +17,7 @@ end $$;
 
 insert into public.push_queue (player_id, kind, title, body, url)
 select id, 'echange', '🎄 C''est Noël sur Monome Hero !',
-       'Attrape les cadeaux du père Noël en jouant et gagne des boosters.', './#jeux'
+       'Attrape les cadeaux en vol et gagne des boosters !', './#jeux'
   from public.players
  where not is_test
    and not exists (select 1 from public.push_queue q where q.title = '🎄 C''est Noël sur Monome Hero !');
