@@ -1618,18 +1618,21 @@ function drawSnow(dt,tt){
 }
 /* passage décoratif, de temps en temps (accueil, ou partie sans cadeau) */
 function sledIdle(dt,allow){if(sled||!allow)return;sledNext-=dt;if(sledNext<=0){sledNext=40+Math.random()*50;sledStart(state==='home'?14:SKYY[dec]||62,372,95)}}
-/* Choix du moment du cadeau : une colonne où il n'y a rien à jouer autour, et aucune note ailleurs au même instant */
+/* Choix du moment du cadeau : une colonne libre autour, et rien à jouer dans les autres colonnes au même instant.
+   On commence exigeant, puis on assouplit si le chant est très chargé (il y a toujours un cadeau). */
 function giftPlan(){
   GIFT=null;
   if(!NOEL||PHOTO||!giftInfo||!giftInfo.active||giftInfo.left<=0||!data)return;
-  const ap=APP[diff],dur=data.duree,c=[];
-  for(let T=Math.max(ap+3,dur*.2);T<dur*.8;T+=.1)for(let l=0;l<3;l++){
-    let ok=true;
-    for(const n of notes){if(n.t>T+.8)break;
-      if(n.c===l&&n.t+(n.d||0)>T-.8){ok=false;break}
-      if(Math.abs(n.t-T)<.22){ok=false;break}
-      if(n.d&&n.t<T+.2&&n.t+n.d>T-.2){ok=false;break}}
-    if(ok)c.push([T,l]);
+  const ap=APP[diff],dur=data.duree,a=Math.min(Math.max(ap+3,dur*.2),dur*.5),b=dur*.8;
+  const free=(T,l,gl,go)=>{for(const n of notes){if(n.t>T+gl)break;
+    if(n.c===l){if(n.t<T+gl&&n.t+(n.d||0)>T-gl)return false}else if(Math.abs(n.t-T)<go)return false}return true};
+  let c=[];
+  for(const [gl,go] of [[.8,.22],[.6,.18],[.45,.15],[.35,.12]]){
+    for(let T=a;T<b;T+=.1)for(let l=0;l<3;l++)if(free(T,l,gl,go))c.push([T,l]);
+    if(c.length)break;
+  }
+  if(!c.length){ // dernier recours : là où la colonne est la plus libre
+    let best=-1;for(let T=a;T<b;T+=.1)for(let l=0;l<3;l++){let g=9;for(const n of notes)if(n.c===l)g=Math.min(g,n.t>T?n.t-T:Math.max(0,T-n.t-(n.d||0)));if(g>best){best=g;c=[[T,l]]}}
   }
   if(!c.length)return;
   const [T,l]=c[Math.floor(Math.random()*c.length)],sy=SKYY[dec]||62,ys=sy/2+10,ts=T-ap*(1-ys/HITY);
@@ -1643,6 +1646,7 @@ function giftTick(t){
 }
 function giftHit(l,t){
   if(!GIFT||GIFT.done||l!==GIFT.c||Math.abs(GIFT.T-t)>.18)return false;
+  for(const n of notes){if(n.t>t+.3)break;if(!n.j&&n.c===l&&Math.abs(n.t-t)<Math.abs(GIFT.T-t))return false} // une note plus proche passe avant le cadeau
   GIFT.done='ok';banner={txt:'Cadeau !',t:0};buzz(40);
   spark(LX[l],HITY,24,130,['#fff6d0','#ffd23c','#2bc28e','#e8603a']);spark(LX[l],HITY,10,80,['#ffffff','#ffe066']);
   jingle();
