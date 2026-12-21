@@ -147,7 +147,9 @@ Elle résume l'organisation, les règles décidées avec Mathieu et la façon de
 
 | 42 | maj-42-annonce-8h | Notification du chant de la semaine le lundi vers 8 h (`game_weekly.announced`, `_game_week_announce`, tâche `collec-semaine`) |
 
-La prochaine mise à jour sera la **n° 43**.
+| 43 | maj-43-notif-noel | Notification « C'est Noël sur Monome Hero » (une fois) ; plus de notification « Booster offert » pour les cadeaux attrapés en jeu |
+
+La prochaine mise à jour sera la **n° 44**.
 
 ## Cartes usinées (nom technique : rarissime)
 
